@@ -1,28 +1,36 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
-import { useMeusTrabalhos, useParaRevisar, criarTrabalho, excluirTrabalho, useEscola } from '../lib/dados'
+import { useMeusTrabalhos, useParaRevisar, useTodosTrabalhos, criarTrabalho, excluirTrabalho, useEscola } from '../lib/dados'
 import { MODELOS, novoTrabalho } from '../lib/abnt/modelos'
 import { Modal, Campo, inputCls, btnPri, btnSec, Selo, dataBR } from '../components/ui'
 
 export default function Inicio() {
   const { perfil } = useAuth()
+  const coord = perfil.role === 'coordenador'
+  if (coord) return <main className="mx-auto max-w-7xl p-4"><Acompanhamento /></main>
+  return <InicioPadrao perfil={perfil} />
+}
+
+function InicioPadrao({ perfil }) {
   const meus = useMeusTrabalhos(perfil.uid)
   const revisar = useParaRevisar(perfil.role !== 'aluno' ? perfil.uid : null)
   const [aba, setAba] = useState(perfil.role === 'aluno' ? 'meus' : 'revisar')
   const [novo, setNovo] = useState(false)
   const ehProf = perfil.role !== 'aluno'
   const pendentes = (revisar || []).filter((d) => d.status === 'enviado').length
+  const abas = [['revisar', 'Trabalhos para revisar'], ['meus', 'Meus documentos'], ...(perfil.role === 'admin' ? [['todos', 'Acompanhamento geral']] : [])]
 
   return (
     <main className="mx-auto max-w-7xl p-4">
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {ehProf && (
           <div className="flex rounded-lg border bg-white p-1 text-sm">
-            <button onClick={() => setAba('revisar')} className={`rounded px-3 py-1.5 ${aba === 'revisar' ? 'bg-emerald-700 text-white' : ''}`}>
-              Trabalhos para revisar {pendentes > 0 && <span className="ml-1 rounded-full bg-amber-400 px-1.5 text-xs text-black">{pendentes}</span>}
-            </button>
-            <button onClick={() => setAba('meus')} className={`rounded px-3 py-1.5 ${aba === 'meus' ? 'bg-emerald-700 text-white' : ''}`}>Meus documentos</button>
+            {abas.map(([k, v]) => (
+              <button key={k} onClick={() => setAba(k)} className={`rounded px-3 py-1.5 ${aba === k ? 'bg-emerald-700 text-white' : ''}`}>
+                {v} {k === 'revisar' && pendentes > 0 && <span className="ml-1 rounded-full bg-amber-400 px-1.5 text-xs text-black">{pendentes}</span>}
+              </button>
+            ))}
           </div>
         )}
         {!ehProf && <h1 className="text-xl font-bold text-slate-800">Meus trabalhos</h1>}
@@ -31,8 +39,74 @@ export default function Inicio() {
 
       {aba === 'meus' && <ListaMeus lista={meus} />}
       {aba === 'revisar' && ehProf && <ListaRevisar lista={revisar} />}
+      {aba === 'todos' && <Acompanhamento />}
       <NovoTrabalho aberto={novo} onFechar={() => setNovo(false)} />
     </main>
+  )
+}
+
+// Visão de acompanhamento (coordenação e administração): todos os trabalhos, somente leitura
+function Acompanhamento() {
+  const lista = useTodosTrabalhos()
+  const [status, setStatus] = useState('todos')
+  const [turma, setTurma] = useState('')
+  const [revisor, setRevisor] = useState('')
+  const [busca, setBusca] = useState('')
+  if (lista === null) return <p className="text-slate-500">Carregando...</p>
+  const turmas = [...new Set(lista.map((d) => d.meta?.turma).filter(Boolean))].sort()
+  const revisores = [...new Set(lista.map((d) => d.reviewerNome).filter(Boolean))].sort()
+  const conta = (st) => lista.filter((d) => d.status === st).length
+  const vis = lista.filter((d) => (status === 'todos' || d.status === status)
+    && (!turma || d.meta?.turma === turma)
+    && (!revisor || (revisor === '-' ? !d.reviewerNome : d.reviewerNome === revisor))
+    && `${d.titulo} ${d.ownerNome}`.toLowerCase().includes(busca.toLowerCase()))
+  const cards = [['todos', 'Total', lista.length, 'text-slate-800'], ['rascunho', 'Em elaboração', conta('rascunho'), 'text-slate-600'],
+    ['enviado', 'Aguardando revisão', conta('enviado'), 'text-amber-700'], ['devolvido', 'Devolvidos', conta('devolvido'), 'text-red-700'], ['aprovado', 'Aprovados', conta('aprovado'), 'text-emerald-700']]
+  return (
+    <div className="space-y-4">
+      <div>
+        <h1 className="text-xl font-bold text-slate-800">Acompanhamento dos trabalhos</h1>
+        <p className="text-sm text-slate-500">Visão geral de todos os trabalhos e das revisões. Somente leitura: clique em um trabalho para visualizá-lo.</p>
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        {cards.map(([k, r, n, cor]) => (
+          <button key={k} onClick={() => setStatus(k)} className={`rounded-xl border bg-white p-4 text-left shadow-sm ${status === k ? 'ring-2 ring-emerald-600' : ''}`}>
+            <div className={`text-3xl font-bold ${cor}`}>{n}</div><div className="text-sm text-slate-600">{r}</div>
+          </button>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2 rounded-xl border bg-white p-3">
+        <select className={`${inputCls} max-w-[12rem]`} value={turma} onChange={(e) => setTurma(e.target.value)}>
+          <option value="">Todas as turmas</option>{turmas.map((t) => <option key={t}>{t}</option>)}
+        </select>
+        <select className={`${inputCls} max-w-[16rem]`} value={revisor} onChange={(e) => setRevisor(e.target.value)}>
+          <option value="">Todos os professores</option><option value="-">Sem revisor</option>{revisores.map((t) => <option key={t}>{t}</option>)}
+        </select>
+        <input className={`${inputCls} max-w-xs`} placeholder="Buscar aluno ou título" value={busca} onChange={(e) => setBusca(e.target.value)} />
+      </div>
+      <div className="overflow-x-auto rounded-xl border bg-white">
+        {!vis.length ? <p className="p-8 text-center text-slate-500">Nenhum trabalho encontrado.</p> : (
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 text-left text-slate-600">
+              <tr><th className="p-3">Aluno(a)</th><th className="p-3">Turma</th><th className="p-3">Trabalho</th><th className="p-3">Tipo</th><th className="p-3">Professor revisor</th><th className="p-3">Situação</th><th className="p-3">Atualizado</th></tr>
+            </thead>
+            <tbody>
+              {vis.map((d) => (
+                <tr key={d.id} className="border-t hover:bg-slate-50">
+                  <td className="p-3">{d.ownerNome}</td>
+                  <td className="p-3">{d.meta?.turma || '–'}</td>
+                  <td className="p-3"><Link to={`/doc/${d.id}`} className="font-medium text-emerald-800 hover:underline">{d.titulo || '(sem título)'}</Link></td>
+                  <td className="p-3">{MODELOS[d.tipo]?.nome}</td>
+                  <td className="p-3">{d.reviewerNome || '–'}</td>
+                  <td className="p-3"><Selo status={d.status} /></td>
+                  <td className="p-3 text-slate-500">{dataBR(d.updatedAt)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
   )
 }
 

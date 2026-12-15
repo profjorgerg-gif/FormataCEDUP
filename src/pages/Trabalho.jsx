@@ -104,7 +104,7 @@ function TelaTrabalho({ remoto, perfil }) {
               <Selo status={trabalho.status} />
             </div>
             <div className="text-xs text-slate-500">
-              {modelo.nome} · {ehDono ? 'você é o autor' : `de ${remoto.ownerNome}`}
+              {modelo.nome} · {ehDono ? 'você é o autor' : `de ${remoto.ownerNome}`}{perfil.role === 'coordenador' && ' · modo acompanhamento (somente leitura)'}
               {podeEditar && <> · {({ salvo: '✓ salvo', pendente: 'alterações não salvas...', salvando: 'salvando...', erro: '⚠ erro ao salvar — verifique a internet' })[salvo]}</>}
               {tam > LIMITE_KB * 0.8 && <span className="ml-2 text-red-600">⚠ trabalho com {tam} KB (limite {LIMITE_KB} KB): reduza as imagens</span>}
             </div>
@@ -259,7 +259,7 @@ function PainelComentarios({ docId, comentarios, perfil, trecho, podeComentar, o
             {c.trecho && <p className="mt-1 rounded bg-amber-50 px-1 text-xs italic text-slate-600">“{c.trecho}”</p>}
             <p className="mt-1 whitespace-pre-wrap text-slate-800">{c.texto}</p>
             <div className="mt-1 flex gap-3 text-xs">
-              <button className="text-emerald-700 hover:underline" onClick={() => resolverComentario(docId, c.id, !c.resolvido)}>{c.resolvido ? 'Reabrir' : '✓ Resolvido'}</button>
+              {podeComentar && <button className="text-emerald-700 hover:underline" onClick={() => resolverComentario(docId, c.id, !c.resolvido)}>{c.resolvido ? 'Reabrir' : '✓ Resolvido'}</button>}
               {c.authorUid === perfil.uid && <button className="text-red-600 hover:underline" onClick={() => confirm('Apagar comentário?') && apagarComentario(docId, c.id)}>Apagar</button>}
             </div>
           </li>

@@ -63,7 +63,7 @@ export async function listarUsuarios() {
   return s.docs.map((d) => ({ uid: d.id, ...d.data() })).sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR'))
 }
 export async function listarProfessores() {
-  const s = await getDocs(query(collection(db, 'users'), where('role', 'in', ['professor', 'coordenador', 'admin'])))
+  const s = await getDocs(query(collection(db, 'users'), where('role', 'in', ['professor', 'admin'])))
   return s.docs.map((d) => ({ uid: d.id, ...d.data() })).sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR'))
 }
 export const alterarPerfil = (uid, role) => updateDoc(doc(db, 'users', uid), { role })
@@ -89,6 +89,15 @@ export function useParaRevisar(uid) {
       setLista(s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0)))
     }, (e) => { console.error(e); setLista([]) })
   }, [uid])
+  return lista
+}
+
+// Todos os trabalhos (coordenação e administração; somente leitura)
+export function useTodosTrabalhos() {
+  const [lista, setLista] = useState(null)
+  useEffect(() => onSnapshot(collection(db, 'documents'), (s) => {
+    setLista(s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0)))
+  }, (e) => { console.error(e); setLista([]) }), [])
   return lista
 }
 

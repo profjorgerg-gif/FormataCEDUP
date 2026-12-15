@@ -20,6 +20,7 @@ service cloud.firestore {
     function temPerfil() { return logado() && exists(meuDoc()); }
     function meuPerfil() { return get(meuDoc()).data.role; }
     function permitido() { return ehAdminEmail() || temPerfil(); }
+    function ehCoord() { return temPerfil() && meuPerfil() == 'coordenador'; }
     function ehAdmin() { return ehAdminEmail() || (temPerfil() && meuPerfil() == 'admin'); }
     function matricula(m) { return /databases/$(database)/documents/matriculas/$(m); }
 
@@ -64,8 +65,9 @@ service cloud.firestore {
       function dono() { return resource.data.ownerUid == request.auth.uid; }
       function revisor() { return resource.data.reviewerUid == request.auth.uid; }
 
-      allow read: if permitido() && (dono() || revisor() || ehAdmin());
-      allow create: if permitido() && request.resource.data.ownerUid == request.auth.uid
+      // Coordenação acompanha todos os trabalhos (somente leitura)
+      allow read: if permitido() && (dono() || revisor() || ehAdmin() || ehCoord());
+      allow create: if permitido() && !ehCoord() && request.resource.data.ownerUid == request.auth.uid
                     && request.resource.data.status == 'rascunho';
       allow update: if permitido() && (
           (dono() && resource.data.status != 'aprovado'
@@ -82,7 +84,7 @@ service cloud.firestore {
       match /comments/{cid} {
         function pai() { return get(/databases/$(database)/documents/documents/$(docId)).data; }
         function participante() { return pai().ownerUid == request.auth.uid || pai().reviewerUid == request.auth.uid || ehAdmin(); }
-        allow read: if permitido() && participante();
+        allow read: if permitido() && (participante() || ehCoord());
         allow create: if permitido() && participante() && request.resource.data.authorUid == request.auth.uid;
         allow update: if permitido() && participante()
                       && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['resolvido']);
