@@ -7,7 +7,7 @@
 // =====================================================================
 
 export const ADMIN_EMAILS = [
-  'TROCAR-PELO-SEU-EMAIL@gmail.com',
+  'profjorge.rg@gmail.com',
 ]
 
 export const APP_NOME = 'FormataCEDUP'

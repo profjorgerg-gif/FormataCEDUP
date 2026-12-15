@@ -10,7 +10,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function admins() { return ['trocar-pelo-seu-email@gmail.com']; }
+    function admins() { return ['profjorge.rg@gmail.com']; }
 
     function logado() { return request.auth != null && request.auth.token.email_verified == true; }
     function emailL() { return request.auth.token.email.lower(); }
