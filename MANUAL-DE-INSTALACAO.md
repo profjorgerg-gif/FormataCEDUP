@@ -7,15 +7,11 @@ Faça uma etapa de cada vez. Se algo na tela estiver diferente do que está escr
 
 ---
 
-## Antes de começar: qual é o e-mail institucional?
+## Como funciona o acesso
 
-O sistema só deixa entrar contas **Google** dos domínios que você cadastrar (a parte depois do @).
-Confirme na escola:
-
-- qual domínio os **alunos** usam para entrar no Google (ex.: `estudante.sed.sc.gov.br`);
-- qual domínio os **professores** usam (ex.: `sed.sc.gov.br`).
-
-Se as contas institucionais forem da **Microsoft** (Outlook/Office 365) e não do Google, o login pelo Google não vai funcionar com elas. Nesse caso, me avise para eu trocar o tipo de login.
+- **Administrador:** o e-mail definido em `src/config.js` e em `firestore.rules`.
+- **Professores e coordenadores:** o administrador cadastra **nome, matrícula e status** em *Administração → Cadastro*. No primeiro acesso, a pessoa entra com a conta Google e confirma a matrícula; a conta fica vinculada e o acesso é liberado automaticamente.
+- **Alunos:** liberados pelo professor no cadastro de turmas e alunos (em desenvolvimento).
 
 ---
 
@@ -83,12 +79,12 @@ São **dois arquivos** e o e-mail precisa ser **o mesmo** nos dois, **todo em le
 
 1. Abra o endereço acima e clique em **Entrar com a conta Google da escola**, usando o e-mail que você colocou na Etapa 5.
 2. Clique em **Administração** no topo.
-3. **Quem pode entrar:** preencha os domínios de professores e de alunos (um por linha, sem o @) → **Salvar acesso**.
+3. **Cadastro:** cadastre cada professor e coordenador (nome completo, matrícula e status) → **+ Cadastrar**.
 4. **Dados da escola:** confira o nome da instituição e a cidade e envie a **imagem do cabeçalho oficial** (Estado de SC / CEDUP) → **Salvar dados da escola**.
 
 ## Etapa 9 — Teste com um aluno
 
-1. Em outra janela anônima, entre com uma conta de aluno do domínio cadastrado.
+1. Em outra janela anônima, entre com a conta Google de um professor cadastrado e confirme a matrícula.
 2. Crie um trabalho, cadastre uma referência, insira uma citação e clique em **Visualizar / PDF**.
 3. Clique em **Enviar para revisão** e escolha você como professor.
 4. Na sua conta, abra **Trabalhos para revisar**, comente um trecho e clique em **Devolver com correções**.
@@ -97,13 +93,14 @@ São **dois arquivos** e o e-mail precisa ser **o mesmo** nos dois, **todo em le
 
 ## Perfis
 
-| Perfil | Quem é | O que pode fazer |
+| Perfil | Como recebe o acesso | O que pode fazer |
 |---|---|---|
-| Administrador | o e-mail da Etapa 5 | tudo, e a tela de Administração |
-| Professor(a) | domínio/e-mail de professor | criar documentos, revisar, comentar, devolver e aprovar |
-| Aluno(a) | domínio/e-mail de aluno | criar e editar os próprios trabalhos e enviar para revisão |
+| Administrador | e-mail definido no código | tudo, e a tela de Administração |
+| Coordenador(a) | matrícula cadastrada pelo administrador | criar documentos, revisar, comentar, devolver e aprovar |
+| Professor(a) | matrícula cadastrada pelo administrador | criar documentos, revisar, comentar, devolver e aprovar |
+| Aluno(a) | cadastro da turma pelo professor (em desenvolvimento) | criar e editar os próprios trabalhos e enviar para revisão |
 
-O administrador pode mudar o perfil de qualquer pessoa na lista de usuários.
+Para trocar a conta Google de um professor (por exemplo, se ele confirmou a matrícula na conta errada), use **desvincular** no Cadastro: a conta antiga perde o acesso e a matrícula pode ser confirmada de novo.
 
 ## Limites do plano gratuito
 

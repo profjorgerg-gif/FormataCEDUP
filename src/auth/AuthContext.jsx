@@ -1,53 +1,72 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth'
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore'
+import { collection, doc, getDoc, getDocs, limit, query, setDoc, updateDoc, where, serverTimestamp } from 'firebase/firestore'
 import { auth, db, googleProvider, configurado } from '../firebase'
 import { ADMIN_EMAILS } from '../config'
 
 const Ctx = createContext(null)
 export const useAuth = () => useContext(Ctx)
 
-const lista = (v) => (Array.isArray(v) ? v.map((x) => String(x).trim().toLowerCase()).filter(Boolean) : [])
+export const PERFIS = { admin: 'Administrador', coordenador: 'Coordenador(a)', professor: 'Professor(a)', aluno: 'Aluno(a)' }
+export const normMatricula = (m) => String(m || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase()
+const ehAdminEmail = (email) => ADMIN_EMAILS.map((x) => x.toLowerCase()).includes(String(email || '').toLowerCase())
 
-// Decide o perfil pelo e-mail: admin > professor > aluno > sem acesso
-export function perfilPorEmail(email, acesso) {
-  const e = (email || '').toLowerCase()
-  const dom = e.split('@')[1] || ''
-  if (ADMIN_EMAILS.map((x) => x.toLowerCase()).includes(e)) return 'admin'
-  if (!acesso) return null
-  if (lista(acesso.dominiosProfessor).includes(dom) || lista(acesso.emailsProfessor).includes(e)) return 'professor'
-  if (lista(acesso.dominiosAluno).includes(dom) || lista(acesso.emailsAluno).includes(e)) return 'aluno'
-  return null
+// Cria o perfil do usuário a partir da matrícula já vinculada à conta Google
+async function criarPerfil(user, mat) {
+  const perfil = {
+    nome: mat.nome, email: user.email.toLowerCase(), role: mat.status, matricula: mat.matricula, criadoEm: serverTimestamp(),
+  }
+  await setDoc(doc(db, 'users', user.uid), perfil)
+  return perfil
 }
 
 export function AuthProvider({ children }) {
-  const [estado, setEstado] = useState({ carregando: true, user: null, perfil: null, negado: false, erro: '' })
+  const [estado, setEstado] = useState({ carregando: true, user: null, perfil: null, negado: false, precisaMatricula: false, erro: '' })
+
+  async function carregar(user) {
+    const ref = doc(db, 'users', user.uid)
+    const snap = await getDoc(ref)
+    if (snap.exists()) return { uid: user.uid, ...snap.data() }
+    if (ehAdminEmail(user.email)) {
+      const perfil = { nome: user.displayName || user.email, email: user.email.toLowerCase(), role: 'admin', criadoEm: serverTimestamp() }
+      await setDoc(ref, perfil)
+      return { uid: user.uid, ...perfil }
+    }
+    // Matrícula já vinculada a esta conta (ex.: primeiro acesso interrompido)
+    const q = await getDocs(query(collection(db, 'matriculas'), where('uid', '==', user.uid), limit(1)))
+    if (!q.empty) return { uid: user.uid, ...(await criarPerfil(user, q.docs[0].data())) }
+    return null
+  }
 
   useEffect(() => {
     if (!configurado) { setEstado((s) => ({ ...s, carregando: false })); return }
     return onAuthStateChanged(auth, async (user) => {
-      if (!user) { setEstado({ carregando: false, user: null, perfil: null, negado: false, erro: '' }); return }
+      if (!user) { setEstado({ carregando: false, user: null, perfil: null, negado: false, precisaMatricula: false, erro: '' }); return }
       try {
-        const acessoSnap = await getDoc(doc(db, 'config', 'acesso'))
-        const acesso = acessoSnap.exists() ? acessoSnap.data() : null
-        const esperado = perfilPorEmail(user.email, acesso)
-        if (!esperado) { setEstado({ carregando: false, user, perfil: null, negado: true, erro: '' }); return }
-        const ref = doc(db, 'users', user.uid)
-        const snap = await getDoc(ref)
-        let perfil
-        if (!snap.exists()) {
-          perfil = { nome: user.displayName || user.email, email: user.email.toLowerCase(), role: esperado, criadoEm: serverTimestamp() }
-          await setDoc(ref, perfil)
-        } else {
-          perfil = snap.data()
-        }
-        setEstado({ carregando: false, user, perfil: { uid: user.uid, ...perfil }, negado: false, erro: '' })
+        const perfil = await carregar(user)
+        setEstado({ carregando: false, user, perfil, negado: false, precisaMatricula: !perfil, erro: '' })
       } catch (e) {
         console.error(e)
-        setEstado({ carregando: false, user, perfil: null, negado: true, erro: e.message })
+        setEstado({ carregando: false, user, perfil: null, negado: true, precisaMatricula: false, erro: e.message })
       }
     })
   }, [])
+
+  // Primeiro acesso de professor/coordenador: confirma a matrícula cadastrada pelo administrador
+  const confirmarMatricula = async (valor) => {
+    const user = estado.user
+    const id = normMatricula(valor)
+    if (!id) throw new Error('Digite a sua matrícula.')
+    const naoEncontrada = new Error('Matrícula não encontrada ou já vinculada a outra conta Google. Confira o número ou procure o administrador do sistema.')
+    let snap
+    try { snap = await getDoc(doc(db, 'matriculas', id)) } catch { throw naoEncontrada }
+    if (!snap.exists()) throw naoEncontrada
+    const mat = snap.data()
+    if (mat.uid && mat.uid !== user.uid) throw naoEncontrada
+    if (!mat.uid) await updateDoc(snap.ref, { uid: user.uid, email: user.email.toLowerCase(), vinculadoEm: serverTimestamp() })
+    const perfil = await criarPerfil(user, mat)
+    setEstado({ carregando: false, user, perfil: { uid: user.uid, ...perfil }, negado: false, precisaMatricula: false, erro: '' })
+  }
 
   const entrar = async () => {
     try { await signInWithPopup(auth, googleProvider) }
@@ -55,5 +74,5 @@ export function AuthProvider({ children }) {
   }
   const sair = () => signOut(auth)
 
-  return <Ctx.Provider value={{ ...estado, entrar, sair }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ ...estado, entrar, sair, confirmarMatricula }}>{children}</Ctx.Provider>
 }

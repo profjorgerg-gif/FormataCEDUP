@@ -15,6 +15,42 @@ export function useEscola() {
 }
 export const salvarEscola = (dados) => setDoc(doc(db, 'config', 'escola'), dados, { merge: true })
 
+// ---------- Cadastro de professores e coordenadores (por matrícula) ----------
+const normMat = (m) => String(m || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase()
+
+export function useMatriculas() {
+  const [lista, setLista] = useState(null)
+  useEffect(() => onSnapshot(collection(db, 'matriculas'), (s) => {
+    setLista(s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR')))
+  }, (e) => { console.error(e); setLista([]) }), [])
+  return lista
+}
+
+export async function criarMatricula({ matricula, nome, status }) {
+  const id = normMat(matricula)
+  if (!id) throw new Error('Informe a matrícula.')
+  const ref = doc(db, 'matriculas', id)
+  if ((await getDoc(ref)).exists()) throw new Error(`A matrícula ${id} já está cadastrada.`)
+  await setDoc(ref, { matricula: id, nome: nome.trim(), status, uid: null, email: null, criadoEm: serverTimestamp() })
+}
+
+// Altera nome/status; se a matrícula já estiver vinculada, atualiza também o perfil do usuário
+export async function atualizarMatricula(m, { nome, status }) {
+  await updateDoc(doc(db, 'matriculas', m.id), { nome: nome.trim(), status })
+  if (m.uid) await updateDoc(doc(db, 'users', m.uid), { nome: nome.trim(), role: status })
+}
+
+// Libera a matrícula para ser vinculada a outra conta Google (e retira o acesso da conta atual)
+export async function desvincularMatricula(m) {
+  if (m.uid) await deleteDoc(doc(db, 'users', m.uid))
+  await updateDoc(doc(db, 'matriculas', m.id), { uid: null, email: null, vinculadoEm: null })
+}
+
+export async function excluirMatricula(m) {
+  if (m.uid) await deleteDoc(doc(db, 'users', m.uid))
+  await deleteDoc(doc(db, 'matriculas', m.id))
+}
+
 export async function lerAcesso() {
   const s = await getDoc(doc(db, 'config', 'acesso'))
   return s.exists() ? s.data() : { dominiosAluno: [], dominiosProfessor: [], emailsAluno: [], emailsProfessor: [] }
@@ -27,7 +63,7 @@ export async function listarUsuarios() {
   return s.docs.map((d) => ({ uid: d.id, ...d.data() })).sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR'))
 }
 export async function listarProfessores() {
-  const s = await getDocs(query(collection(db, 'users'), where('role', 'in', ['professor', 'admin'])))
+  const s = await getDocs(query(collection(db, 'users'), where('role', 'in', ['professor', 'coordenador', 'admin'])))
   return s.docs.map((d) => ({ uid: d.id, ...d.data() })).sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR'))
 }
 export const alterarPerfil = (uid, role) => updateDoc(doc(db, 'users', uid), { role })

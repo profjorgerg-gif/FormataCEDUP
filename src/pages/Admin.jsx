@@ -1,55 +1,102 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
-import { lerAcesso, salvarAcesso, salvarEscola, useEscola, listarUsuarios, alterarPerfil, excluirUsuario } from '../lib/dados'
+import { salvarEscola, useEscola, listarUsuarios, alterarPerfil, excluirUsuario, useMatriculas, criarMatricula, atualizarMatricula, desvincularMatricula, excluirMatricula } from '../lib/dados'
 import { comprimirImagem } from '../lib/imagem'
 import { Campo, inputCls, btnPri, btnSec, dataBR } from '../components/ui'
 
-const paraLista = (s) => String(s || '').split(/[\s,;]+/).map((x) => x.trim().toLowerCase().replace(/^@/, '')).filter(Boolean)
 
 export default function Admin() {
   return (
     <main className="mx-auto max-w-5xl space-y-6 p-4">
       <h1 className="text-xl font-bold text-slate-800">Administração</h1>
-      <Acesso />
+      <Cadastro />
       <Escola />
       <Usuarios />
     </main>
   )
 }
 
-function Acesso() {
-  const [f, setF] = useState(null)
-  const [msg, setMsg] = useState('')
-  useEffect(() => {
-    lerAcesso().then((a) => setF({
-      dominiosAluno: (a.dominiosAluno || []).join('\n'), dominiosProfessor: (a.dominiosProfessor || []).join('\n'),
-      emailsAluno: (a.emailsAluno || []).join('\n'), emailsProfessor: (a.emailsProfessor || []).join('\n'),
-    }))
-  }, [])
-  if (!f) return null
-  const salvar = async () => {
+const STATUS_CAD = { professor: 'Professor(a)', coordenador: 'Coordenador(a)' }
+
+function Cadastro() {
+  const lista = useMatriculas()
+  const vazio = { nome: '', matricula: '', status: 'professor' }
+  const [f, setF] = useState(vazio)
+  const [editando, setEditando] = useState(null)
+  const [msg, setMsg] = useState({ t: '', erro: false })
+  const [busca, setBusca] = useState('')
+  const aviso = (t, erro = false) => { setMsg({ t, erro }); setTimeout(() => setMsg({ t: '', erro: false }), 6000) }
+
+  const salvar = async (e) => {
+    e.preventDefault()
     try {
-      await salvarAcesso({
-        dominiosAluno: paraLista(f.dominiosAluno), dominiosProfessor: paraLista(f.dominiosProfessor),
-        emailsAluno: paraLista(f.emailsAluno), emailsProfessor: paraLista(f.emailsProfessor),
-      })
-      setMsg('✓ Acesso salvo.')
-    } catch (e) { setMsg('Erro: ' + e.message) }
+      if (editando) { await atualizarMatricula(editando, f); aviso('✓ Cadastro atualizado.') }
+      else { await criarMatricula(f); aviso(`✓ ${f.nome} cadastrado(a). No primeiro acesso, ele(a) entra com o Google e confirma a matrícula.`) }
+      setF(vazio); setEditando(null)
+    } catch (x) { aviso(x.message, true) }
   }
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
+  const editar = (m) => { setEditando(m); setF({ nome: m.nome, matricula: m.matricula, status: m.status }); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+  const desvincular = async (m) => {
+    if (!confirm(`Desvincular a matrícula ${m.matricula} da conta ${m.email}? Essa conta perde o acesso, e a matrícula poderá ser confirmada novamente em outra conta Google.`)) return
+    try { await desvincularMatricula(m); aviso('✓ Matrícula desvinculada.') } catch (x) { aviso(x.message, true) }
+  }
+  const excluir = async (m) => {
+    if (!confirm(`Excluir o cadastro de ${m.nome} (matrícula ${m.matricula})?${m.uid ? ' A conta vinculada perde o acesso.' : ''}`)) return
+    try { await excluirMatricula(m); aviso('✓ Cadastro excluído.') } catch (x) { aviso(x.message, true) }
+  }
+  const vis = (lista || []).filter((m) => `${m.nome} ${m.matricula} ${m.email || ''}`.toLowerCase().includes(busca.toLowerCase()))
+
   return (
     <section className="space-y-4 rounded-xl bg-white p-5 shadow-sm">
       <div>
-        <h2 className="text-lg font-semibold">Quem pode entrar</h2>
-        <p className="text-sm text-slate-500">Somente contas Google destes domínios (a parte depois do @) ou destes e-mails conseguem usar o sistema. Um por linha.</p>
+        <h2 className="text-lg font-semibold">Cadastro</h2>
+        <p className="text-sm text-slate-500">Cadastre professores e coordenadores pela matrícula. No primeiro acesso, a pessoa entra com a conta Google e confirma a matrícula: a conta fica vinculada e o acesso é liberado automaticamente, com o status definido aqui.</p>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Campo rotulo="Domínios dos PROFESSORES" dica="ex.: sed.sc.gov.br"><textarea rows={3} className={inputCls} value={f.dominiosProfessor} onChange={set('dominiosProfessor')} /></Campo>
-        <Campo rotulo="Domínios dos ALUNOS" dica="ex.: estudante.sed.sc.gov.br"><textarea rows={3} className={inputCls} value={f.dominiosAluno} onChange={set('dominiosAluno')} /></Campo>
-        <Campo rotulo="E-mails avulsos de professores" dica="Para casos de exceção."><textarea rows={3} className={inputCls} value={f.emailsProfessor} onChange={set('emailsProfessor')} /></Campo>
-        <Campo rotulo="E-mails avulsos de alunos"><textarea rows={3} className={inputCls} value={f.emailsAluno} onChange={set('emailsAluno')} /></Campo>
+      <form onSubmit={salvar} className="grid gap-4 rounded-lg border bg-slate-50 p-4 sm:grid-cols-6">
+        <div className="sm:col-span-3"><Campo rotulo="Nome completo"><input required className={inputCls} value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} placeholder="ex.: Maria Souza" /></Campo></div>
+        <div className="sm:col-span-2"><Campo rotulo="Matrícula" dica={editando ? 'Para trocar a matrícula, exclua e cadastre de novo.' : undefined}>
+          <input required disabled={!!editando} className={inputCls} value={f.matricula} onChange={(e) => setF({ ...f, matricula: e.target.value })} placeholder="ex.: 0123456" /></Campo></div>
+        <div className="sm:col-span-1"><Campo rotulo="Status">
+          <select className={inputCls} value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}>
+            <option value="professor">Professor(a)</option><option value="coordenador">Coordenador(a)</option>
+          </select></Campo></div>
+        <div className="flex flex-wrap items-center gap-3 sm:col-span-6">
+          <button className={btnPri}>{editando ? 'Salvar alterações' : '+ Cadastrar'}</button>
+          {editando && <button type="button" className={btnSec} onClick={() => { setEditando(null); setF(vazio) }}>Cancelar</button>}
+          {msg.t && <span className={`text-sm ${msg.erro ? 'text-red-700' : 'text-emerald-700'}`}>{msg.t}</span>}
+        </div>
+      </form>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="font-medium text-slate-700">Cadastrados ({lista?.length ?? '...'})</h3>
+        <input className={`${inputCls} ml-auto max-w-xs`} placeholder="Buscar nome, matrícula ou e-mail" value={busca} onChange={(e) => setBusca(e.target.value)} />
       </div>
-      <div className="flex items-center gap-3"><button className={btnPri} onClick={salvar}>Salvar acesso</button><span className="text-sm text-emerald-700">{msg}</span></div>
+      {lista && !lista.length && <p className="rounded-lg border border-dashed p-6 text-center text-sm text-slate-500">Nenhum professor ou coordenador cadastrado ainda.</p>}
+      {!!vis.length && (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 text-left text-slate-600"><tr><th className="p-2">Nome</th><th className="p-2">Matrícula</th><th className="p-2">Status</th><th className="p-2">Acesso</th><th /></tr></thead>
+            <tbody>
+              {vis.map((m) => (
+                <tr key={m.id} className="border-t">
+                  <td className="p-2 font-medium text-slate-800">{m.nome}</td>
+                  <td className="p-2 font-mono">{m.matricula}</td>
+                  <td className="p-2">{STATUS_CAD[m.status] || m.status}</td>
+                  <td className="p-2">{m.uid
+                    ? <span className="text-emerald-700">✓ Vinculada a {m.email}<span className="block text-xs text-slate-400">{dataBR(m.vinculadoEm)}</span></span>
+                    : <span className="text-amber-700">Aguardando primeiro acesso</span>}</td>
+                  <td className="whitespace-nowrap p-2 text-right text-xs">
+                    <button className="mr-3 text-emerald-700 hover:underline" onClick={() => editar(m)}>editar</button>
+                    {m.uid && <button className="mr-3 text-amber-700 hover:underline" onClick={() => desvincular(m)}>desvincular</button>}
+                    <button className="text-red-600 hover:underline" onClick={() => excluir(m)}>excluir</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="rounded-lg bg-sky-50 p-3 text-sm text-sky-900"><b>Alunos:</b> o acesso dos alunos será liberado pelo professor, no cadastro de turmas e alunos (próxima etapa do desenvolvimento).</p>
     </section>
   )
 }
@@ -115,10 +162,10 @@ function Usuarios() {
             {vis.map((u) => (
               <tr key={u.uid} className="border-t">
                 <td className="p-2">{u.nome}</td>
-                <td className="p-2 text-slate-500">{u.email}</td>
+                <td className="p-2 text-slate-500">{u.email}{u.matricula && <span className="block text-xs">matrícula {u.matricula}</span>}</td>
                 <td className="p-2">
                   <select className="rounded border px-1 py-0.5" value={u.role} disabled={u.uid === perfil.uid} onChange={(e) => mudar(u, e.target.value)}>
-                    <option value="aluno">Aluno(a)</option><option value="professor">Professor(a)</option><option value="admin">Administrador</option>
+                    <option value="aluno">Aluno(a)</option><option value="professor">Professor(a)</option><option value="coordenador">Coordenador(a)</option><option value="admin">Administrador</option>
                   </select>
                 </td>
                 <td className="p-2 text-slate-500">{dataBR(u.criadoEm)}</td>
