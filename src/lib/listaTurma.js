@@ -36,7 +36,14 @@ export function interpretarLista(linhas) {
 export async function lerPdfTurma(arquivo) {
   const pdfjs = await import('pdfjs-dist')
   const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url')
-  pdfjs.GlobalWorkerOptions.workerSrc = worker.default
+  let src = worker.default
+  // Se o worker vier embutido (data:), converte em blob: (aceito por mais navegadores e páginas)
+  if (src.startsWith('data:')) {
+    const [cab, dados] = src.split(',')
+    const texto = cab.includes(';base64') ? new TextDecoder().decode(Uint8Array.from(atob(dados), (c) => c.charCodeAt(0))) : decodeURIComponent(dados)
+    src = URL.createObjectURL(new Blob([texto], { type: 'text/javascript' }))
+  }
+  pdfjs.GlobalWorkerOptions.workerSrc = src
   const pdf = await pdfjs.getDocument({ data: await arquivo.arrayBuffer() }).promise
   let linhas = []
   for (let p = 1; p <= pdf.numPages; p++) {
