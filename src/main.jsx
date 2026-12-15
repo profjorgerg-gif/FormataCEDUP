@@ -84,7 +84,7 @@ function ConfirmarMatricula() {
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-emerald-800 to-emerald-600 p-4">
       <form onSubmit={enviar} className="w-full max-w-md rounded-2xl bg-white p-8 shadow-2xl">
         <h1 className="text-xl font-bold text-slate-800">Primeiro acesso</h1>
-        <p className="mt-2 text-sm text-slate-600">Você entrou com <b>{user?.email}</b>. Para liberar o acesso, confirme a sua <b>matrícula</b> cadastrada pela administração do {APP_NOME}.</p>
+        <p className="mt-2 text-sm text-slate-600">Você entrou com <b>{user?.email}</b>. Para liberar o acesso, confirme a sua <b>matrícula</b> (a mesma do sistema da escola). Ela precisa ter sido cadastrada pelo professor da sua turma ou pela administração.</p>
         <label className="mt-5 block">
           <span className="mb-1 block text-sm font-medium text-slate-700">Matrícula</span>
           <input autoFocus value={valor} onChange={(e) => setValor(e.target.value)} inputMode="numeric"
