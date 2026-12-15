@@ -190,7 +190,7 @@ function DialogoEnviar({ aberto, onFechar, trabalho, onEnviar }) {
   const [enviando, setEnviando] = useState(false)
   useEffect(() => {
     if (!aberto) return
-    setSel(trabalho.reviewerUid || '')
+    setSel(trabalho.reviewerUid || trabalho.professorTurmaUid || '')
     listarProfessores().then(setProfs).catch(() => setProfs([]))
   }, [aberto, trabalho.reviewerUid])
   const prof = (profs || []).find((p) => p.uid === sel)

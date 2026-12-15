@@ -11,6 +11,7 @@ import Trabalho from './pages/Trabalho'
 import Visualizar from './pages/Visualizar'
 import Admin from './pages/Admin'
 import Ajuda from './pages/Ajuda'
+import { Turmas, TurmaDetalhe } from './pages/Turmas'
 
 function Topo() {
   const { perfil, sair } = useAuth()
@@ -22,6 +23,7 @@ function Topo() {
         </Link>
         <nav className="flex gap-3 text-sm">
           <Link to="/" className="hover:underline">Meus trabalhos</Link>
+          {(perfil?.role === 'professor' || perfil?.role === 'admin') && <Link to="/turmas" className="hover:underline">Minhas turmas</Link>}
           <Link to="/ajuda" className="hover:underline">Guia ABNT</Link>
           {perfil?.role === 'admin' && <Link to="/admin" className="hover:underline">Administração</Link>}
         </nav>
@@ -127,6 +129,8 @@ function App() {
             <Route path="/" element={<Inicio />} />
             <Route path="/doc/:id" element={<Trabalho />} />
             <Route path="/ajuda" element={<Ajuda />} />
+            <Route path="/turmas" element={['professor', 'admin'].includes(perfil.role) ? <Turmas /> : <Navigate to="/" />} />
+            <Route path="/turmas/:id" element={['professor', 'admin'].includes(perfil.role) ? <TurmaDetalhe /> : <Navigate to="/" />} />
             <Route path="/admin" element={perfil.role === 'admin' ? <Admin /> : <Navigate to="/" />} />
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>

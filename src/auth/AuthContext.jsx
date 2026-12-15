@@ -20,13 +20,23 @@ async function criarPerfil(user, mat) {
   return perfil
 }
 
+// Alunos: carrega as turmas em que o professor os cadastrou
+async function comTurmas(perfil) {
+  if (perfil.role !== 'aluno' || !perfil.matricula) return perfil
+  try {
+    const s = await getDoc(doc(db, 'matriculas', perfil.matricula))
+    const t = s.exists() ? s.data().turmas || {} : {}
+    return { ...perfil, turmas: Object.entries(t).map(([id, v]) => ({ id, ...v })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')) }
+  } catch { return { ...perfil, turmas: [] } }
+}
+
 export function AuthProvider({ children }) {
   const [estado, setEstado] = useState({ carregando: true, user: null, perfil: null, negado: false, precisaMatricula: false, erro: '' })
 
   async function carregar(user) {
     const ref = doc(db, 'users', user.uid)
     const snap = await getDoc(ref)
-    if (snap.exists()) return { uid: user.uid, ...snap.data() }
+    if (snap.exists()) return comTurmas({ uid: user.uid, ...snap.data() })
     if (ehAdminEmail(user.email)) {
       const perfil = { nome: user.displayName || user.email, email: user.email.toLowerCase(), role: 'admin', criadoEm: serverTimestamp() }
       await setDoc(ref, perfil)
@@ -34,7 +44,7 @@ export function AuthProvider({ children }) {
     }
     // Matrícula já vinculada a esta conta (ex.: primeiro acesso interrompido)
     const q = await getDocs(query(collection(db, 'matriculas'), where('uid', '==', user.uid), limit(1)))
-    if (!q.empty) return { uid: user.uid, ...(await criarPerfil(user, q.docs[0].data())) }
+    if (!q.empty) return comTurmas({ uid: user.uid, ...(await criarPerfil(user, q.docs[0].data())) })
     return null
   }
 
@@ -64,8 +74,8 @@ export function AuthProvider({ children }) {
     const mat = snap.data()
     if (mat.uid && mat.uid !== user.uid) throw naoEncontrada
     if (!mat.uid) await updateDoc(snap.ref, { uid: user.uid, email: user.email.toLowerCase(), vinculadoEm: serverTimestamp() })
-    const perfil = await criarPerfil(user, mat)
-    setEstado({ carregando: false, user, perfil: { uid: user.uid, ...perfil }, negado: false, precisaMatricula: false, erro: '' })
+    const perfil = await comTurmas({ uid: user.uid, ...(await criarPerfil(user, { ...mat, matricula: id })) })
+    setEstado({ carregando: false, user, perfil, negado: false, precisaMatricula: false, erro: '' })
   }
 
   const entrar = async () => {

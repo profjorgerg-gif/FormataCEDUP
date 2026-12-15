@@ -22,6 +22,7 @@ service cloud.firestore {
     function permitido() { return ehAdminEmail() || temPerfil(); }
     function ehCoord() { return temPerfil() && meuPerfil() == 'coordenador'; }
     function ehAdmin() { return ehAdminEmail() || (temPerfil() && meuPerfil() == 'admin'); }
+    function ehProfessor() { return ehAdminEmail() || (temPerfil() && meuPerfil() in ['professor', 'admin']); }
     function matricula(m) { return /databases/$(database)/documents/matriculas/$(m); }
 
     // Configurações (cabeçalho e dados da escola)
@@ -33,14 +34,27 @@ service cloud.firestore {
     // Cadastro de professores e coordenadores (id = matrícula)
     match /matriculas/{m} {
       // O próprio usuário consulta uma matrícula livre ou a sua; o admin vê todas
-      allow get: if ehAdmin() || (logado() && (resource.data.uid == null || resource.data.uid == request.auth.uid));
+      allow get: if ehAdmin() || (logado() && (resource.data.uid == null || resource.data.uid == request.auth.uid))
+                 || (ehProfessor() && resource.data.status == 'aluno');
       allow list: if ehAdmin() || (logado() && resource.data.uid == request.auth.uid);
-      allow create, delete: if ehAdmin();
+      allow delete: if ehAdmin();
+      // Admin cadastra professores/coordenadores; professor cadastra alunos (pela turma)
+      allow create: if ehAdmin() || (ehProfessor() && request.resource.data.status == 'aluno'
+                    && request.resource.data.uid == null && request.resource.data.email == null);
       // Primeiro acesso: vincula a matrícula livre à própria conta Google
       allow update: if ehAdmin() || (logado() && resource.data.uid == null
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'email', 'vinculadoEm'])
                     && request.resource.data.uid == request.auth.uid
-                    && request.resource.data.email == emailL());
+                    && request.resource.data.email == emailL())
+                 || (ehProfessor() && resource.data.status == 'aluno'
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['turmas']));
+    }
+
+    // Turmas (cadastradas pelo professor)
+    match /turmas/{id} {
+      allow read: if ehAdmin() || ehCoord() || (ehProfessor() && resource.data.professorUid == request.auth.uid);
+      allow create: if ehProfessor() && request.resource.data.professorUid == request.auth.uid;
+      allow update, delete: if ehAdmin() || (ehProfessor() && resource.data.professorUid == request.auth.uid);
     }
 
     // Usuários

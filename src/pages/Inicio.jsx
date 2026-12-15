@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { useMeusTrabalhos, useParaRevisar, useTodosTrabalhos, criarTrabalho, excluirTrabalho, useEscola } from '../lib/dados'
@@ -180,12 +180,22 @@ function NovoTrabalho({ aberto, onFechar }) {
   const nav = useNavigate()
   const [tipo, setTipo] = useState('trabalho')
   const [titulo, setTitulo] = useState('')
+  const turmas = perfil.turmas || []
+  const [turmaId, setTurmaId] = useState('')
+  useEffect(() => { if (aberto) setTurmaId(turmas.length === 1 ? turmas[0].id : '') }, [aberto]) // eslint-disable-line
   const [salvando, setSalvando] = useState(false)
   const criar = async () => {
     setSalvando(true)
     try {
       const dados = novoTrabalho(tipo, perfil, escola)
       dados.titulo = titulo.trim()
+      const t = turmas.find((x) => x.id === turmaId)
+      if (t) {
+        dados.turmaId = t.id
+        dados.professorTurmaUid = t.professorUid
+        dados.professorTurmaNome = t.professorNome
+        dados.meta = { ...dados.meta, turma: t.nome, orientador: t.professorNome }
+      }
       const id = await criarTrabalho(dados, perfil)
       onFechar(); nav(`/doc/${id}`)
     } catch (e) { alert('Erro ao criar: ' + e.message) } finally { setSalvando(false) }
@@ -202,6 +212,14 @@ function NovoTrabalho({ aberto, onFechar }) {
             </button>
           ))}
         </div>
+        {turmas.length > 0 && (
+          <Campo rotulo="Turma" dica="O trabalho fica ligado à turma e ao professor dela.">
+            <select className={inputCls} value={turmaId} onChange={(e) => setTurmaId(e.target.value)}>
+              <option value="">Sem turma</option>
+              {turmas.map((t) => <option key={t.id} value={t.id}>{t.nome} — {t.professorNome}</option>)}
+            </select>
+          </Campo>
+        )}
         <Campo rotulo="Título do trabalho"><input className={inputCls} value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Pode alterar depois" /></Campo>
         <div className="flex justify-end gap-2">
           <button className={btnSec} onClick={onFechar}>Cancelar</button>

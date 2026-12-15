@@ -44,7 +44,7 @@ function Cadastro() {
     if (!confirm(`Excluir o cadastro de ${m.nome} (matrícula ${m.matricula})?${m.uid ? ' A conta vinculada perde o acesso.' : ''}`)) return
     try { await excluirMatricula(m); aviso('✓ Cadastro excluído.') } catch (x) { aviso(x.message, true) }
   }
-  const vis = (lista || []).filter((m) => `${m.nome} ${m.matricula} ${m.email || ''}`.toLowerCase().includes(busca.toLowerCase()))
+  const vis = (lista || []).filter((m) => m.status !== 'aluno' && `${m.nome} ${m.matricula} ${m.email || ''}`.toLowerCase().includes(busca.toLowerCase()))
 
   return (
     <section className="space-y-4 rounded-xl bg-white p-5 shadow-sm">
@@ -68,10 +68,10 @@ function Cadastro() {
       </form>
 
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="font-medium text-slate-700">Cadastrados ({lista?.length ?? '...'})</h3>
+        <h3 className="font-medium text-slate-700">Cadastrados ({lista ? lista.filter((m) => m.status !== 'aluno').length : '...'})</h3>
         <input className={`${inputCls} ml-auto max-w-xs`} placeholder="Buscar nome, matrícula ou e-mail" value={busca} onChange={(e) => setBusca(e.target.value)} />
       </div>
-      {lista && !lista.length && <p className="rounded-lg border border-dashed p-6 text-center text-sm text-slate-500">Nenhum professor ou coordenador cadastrado ainda.</p>}
+      {lista && !lista.some((m) => m.status !== 'aluno') && <p className="rounded-lg border border-dashed p-6 text-center text-sm text-slate-500">Nenhum professor ou coordenador cadastrado ainda.</p>}
       {!!vis.length && (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -96,7 +96,7 @@ function Cadastro() {
           </table>
         </div>
       )}
-      <p className="rounded-lg bg-sky-50 p-3 text-sm text-sky-900"><b>Alunos:</b> o acesso dos alunos será liberado pelo professor, no cadastro de turmas e alunos (próxima etapa do desenvolvimento).</p>
+      <p className="rounded-lg bg-sky-50 p-3 text-sm text-sky-900"><b>Alunos:</b> o acesso dos alunos é liberado pelo professor, em <b>Minhas turmas</b> (importando o PDF da turma ou digitando a lista).</p>
     </section>
   )
 }
