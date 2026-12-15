@@ -1,0 +1,77 @@
+rules_version = '2';
+
+// =====================================================================
+//  REGRAS DE SEGURANÇA DO FORMATACEDUP
+//  Troque o e-mail abaixo pelo SEU e-mail (o mesmo de src/config.js),
+//  escrito todo em letras minúsculas.
+//  Depois cole este arquivo inteiro em: Firestore Database > Regras > Publicar
+// =====================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function admins() { return ['trocar-pelo-seu-email@gmail.com']; }
+
+    function logado() { return request.auth != null && request.auth.token.email_verified == true; }
+    function emailL() { return request.auth.token.email.lower(); }
+    function dominio() { return emailL().split('@')[1]; }
+    function ehAdminEmail() { return emailL() in admins(); }
+    function acessoExiste() { return exists(/databases/$(database)/documents/config/acesso); }
+    function acesso() { return get(/databases/$(database)/documents/config/acesso).data; }
+    function ehProfEmail() { return acessoExiste() && (dominio() in acesso().dominiosProfessor || emailL() in acesso().emailsProfessor); }
+    function ehAlunoEmail() { return acessoExiste() && (dominio() in acesso().dominiosAluno || emailL() in acesso().emailsAluno); }
+    function permitido() { return logado() && (ehAdminEmail() || ehProfEmail() || ehAlunoEmail()); }
+    function perfilEsperado() { return ehAdminEmail() ? 'admin' : (ehProfEmail() ? 'professor' : 'aluno'); }
+    function meuPerfil() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role; }
+    function ehAdmin() { return permitido() && (ehAdminEmail() || meuPerfil() == 'admin'); }
+
+    // Configurações (domínios permitidos, cabeçalho da escola)
+    match /config/{id} {
+      allow read: if logado();
+      allow write: if ehAdmin();
+    }
+
+    // Usuários
+    match /users/{uid} {
+      allow read: if permitido();
+      allow create: if permitido() && request.auth.uid == uid
+                    && request.resource.data.role == perfilEsperado()
+                    && request.resource.data.email == emailL();
+      allow update: if ehAdmin()
+                    || (permitido() && request.auth.uid == uid
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome']));
+      allow delete: if ehAdmin();
+    }
+
+    // Trabalhos
+    match /documents/{docId} {
+      function dono() { return resource.data.ownerUid == request.auth.uid; }
+      function revisor() { return resource.data.reviewerUid == request.auth.uid; }
+
+      allow read: if permitido() && (dono() || revisor() || ehAdmin());
+      allow create: if permitido() && request.resource.data.ownerUid == request.auth.uid
+                    && request.resource.data.status == 'rascunho';
+      allow update: if permitido() && (
+          (dono() && resource.data.status != 'aprovado'
+                  && request.resource.data.ownerUid == resource.data.ownerUid
+                  && (request.resource.data.status == resource.data.status
+                      || request.resource.data.status in ['rascunho', 'enviado']))
+          || (revisor() && request.resource.data.diff(resource.data).affectedKeys()
+                  .hasOnly(['status', 'reviewNote', 'reviewedAt'])
+                  && request.resource.data.status in ['enviado', 'devolvido', 'aprovado'])
+      );
+      allow delete: if permitido() && (dono() || ehAdmin());
+
+      // Comentários de revisão
+      match /comments/{cid} {
+        function pai() { return get(/databases/$(database)/documents/documents/$(docId)).data; }
+        function participante() { return pai().ownerUid == request.auth.uid || pai().reviewerUid == request.auth.uid || ehAdmin(); }
+        allow read: if permitido() && participante();
+        allow create: if permitido() && participante() && request.resource.data.authorUid == request.auth.uid;
+        allow update: if permitido() && participante()
+                      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['resolvido']);
+        allow delete: if permitido() && resource.data.authorUid == request.auth.uid;
+      }
+    }
+  }
+}

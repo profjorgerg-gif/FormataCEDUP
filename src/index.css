@@ -1,0 +1,58 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* O sistema usa sempre o tema claro (evita campos escuros no modo escuro do navegador) */
+:root { color-scheme: light; }
+
+/* ===== Editor (visual próximo da ABNT, sem paginação) ===== */
+.folha {
+  background: white; width: 21cm; max-width: 100%; margin: 0 auto;
+  padding: 2.5cm 2cm 2cm 3cm; box-shadow: 0 1px 4px rgba(0,0,0,.15);
+  min-height: 29.7cm;
+}
+.ProseMirror { outline: none; font-family: Arial, Helvetica, sans-serif; font-size: 12pt; line-height: 1.5; color: #111;
+  counter-reset: h1 h2 h3 h4 h5 Figura Tabela Quadro Gráfico; }
+.fonte-times .ProseMirror { font-family: 'Times New Roman', Times, serif; }
+.ProseMirror p { text-indent: 1.25cm; text-align: justify; margin: 0; }
+.ProseMirror p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: #9ca3af; float: left; height: 0; pointer-events: none; text-indent: 0; }
+.ProseMirror li p { text-indent: 0; }
+.ProseMirror ul { list-style: disc; padding-left: 1.6cm; }
+.ProseMirror ol { list-style: decimal; padding-left: 1.6cm; }
+.ProseMirror h1, .ProseMirror h2, .ProseMirror h3, .ProseMirror h4, .ProseMirror h5 { font-size: 12pt; margin: 18pt 0 12pt; }
+.ProseMirror h1 { font-weight: bold; text-transform: uppercase; counter-increment: h1; counter-reset: h2; }
+.ProseMirror h2 { font-weight: normal; text-transform: uppercase; counter-increment: h2; counter-reset: h3; }
+.ProseMirror h3 { font-weight: bold; counter-increment: h3; counter-reset: h4; }
+.ProseMirror h4 { font-weight: normal; font-style: italic; counter-increment: h4; counter-reset: h5; }
+.ProseMirror h5 { font-weight: normal; counter-increment: h5; }
+.ProseMirror h1:not([data-sem-numero])::before { content: counter(h1) " "; }
+.ProseMirror h2:not([data-sem-numero])::before { content: counter(h1) "." counter(h2) " "; }
+.ProseMirror h3:not([data-sem-numero])::before { content: counter(h1) "." counter(h2) "." counter(h3) " "; }
+.ProseMirror h4:not([data-sem-numero])::before { content: counter(h1) "." counter(h2) "." counter(h3) "." counter(h4) " "; }
+.ProseMirror h5:not([data-sem-numero])::before { content: counter(h1) "." counter(h2) "." counter(h3) "." counter(h4) "." counter(h5) " "; }
+.ProseMirror h1[data-sem-numero] { text-align: center; counter-increment: none; }
+.ProseMirror blockquote { margin: 12pt 0 12pt 4cm; font-size: 10pt; line-height: 1.15; }
+.ProseMirror blockquote p { text-indent: 0; }
+.ProseMirror p.legenda { text-indent: 0; text-align: center; font-size: 10pt; line-height: 1.15; margin-top: 12pt; }
+.ProseMirror p.legenda[data-legenda="Figura"]::before { counter-increment: Figura; content: "Figura " counter(Figura) " – "; }
+.ProseMirror p.legenda[data-legenda="Tabela"]::before { counter-increment: Tabela; content: "Tabela " counter(Tabela) " – "; }
+.ProseMirror p.legenda[data-legenda="Quadro"]::before { counter-increment: Quadro; content: "Quadro " counter(Quadro) " – "; }
+.ProseMirror p.legenda[data-legenda="Gráfico"]::before { counter-increment: Gráfico; content: "Gráfico " counter(Gráfico) " – "; }
+.ProseMirror p.fonte-legenda { text-indent: 0; text-align: center; font-size: 10pt; line-height: 1.15; margin-bottom: 12pt; }
+.ProseMirror p.fonte-legenda::before { content: "Fonte: "; }
+.ProseMirror img { max-width: 100%; display: block; margin: 0 auto; }
+.ProseMirror img.ProseMirror-selectednode { outline: 3px solid #10b981; }
+.ProseMirror table { border-collapse: collapse; margin: 0 auto; width: 100%; font-size: 10pt; line-height: 1.15; }
+.ProseMirror td, .ProseMirror th { border: 1px solid #555; padding: 3px 6px; vertical-align: top; }
+.ProseMirror td p, .ProseMirror th p { text-indent: 0; text-align: left; }
+.ProseMirror th { font-weight: bold; background: #f3f4f6; }
+.ProseMirror .selectedCell { background: #d1fae5; }
+.ProseMirror hr { border: none; border-top: 2px dashed #10b981; margin: 18pt 0; position: relative; }
+.ProseMirror hr::after { content: "quebra de página"; position: absolute; left: 50%; top: -0.8em; transform: translateX(-50%); background: white; color: #10b981; font-size: 9pt; padding: 0 6px; }
+.citacao-chip { background: #ecfdf5; border-bottom: 1px dotted #059669; color: #065f46; cursor: default; }
+.citacao-chip.ProseMirror-selectednode { background: #a7f3d0; }
+.trecho-comentado { background: #fef3c7; }
+
+/* Editor de uma seção (elementos textuais em blocos) */
+.modo-secao .ProseMirror { counter-reset: h2 h3 h4 h5; }
+.folha-secao { min-height: 6cm; padding: 1cm 2cm 1.5cm 3cm; box-shadow: none; border: 1px solid #e2e8f0; width: 100%; }
