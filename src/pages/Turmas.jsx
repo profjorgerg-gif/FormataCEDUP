@@ -178,7 +178,7 @@ export function TurmaDetalhe() {
           </table>
         </div>
         <p className="rounded-lg bg-sky-50 p-3 text-sm text-sky-900">
-          Oriente os alunos: acessar <b>{location.origin}{location.pathname}</b>, clicar em <b>Entrar com a conta Google</b> e digitar a <b>matrícula</b>. Os trabalhos criados por eles já vêm com esta turma e com você como professor(a) revisor(a).
+          Oriente os alunos: acessar <b>{window.__URL_SISTEMA || location.origin + location.pathname}</b>, clicar em <b>Entrar com a conta Google</b> e digitar a <b>matrícula</b>. Os trabalhos criados por eles já vêm com esta turma e com você como professor(a) revisor(a).
         </p>
       </section>
 

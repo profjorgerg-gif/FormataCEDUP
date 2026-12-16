@@ -110,7 +110,9 @@ export default function EditorTexto({ valor, onChange, somenteLeitura, referenci
           <Botao titulo="Refazer (Ctrl+Y)" disabled={!editor.can().redo()} onClick={() => editor.chain().focus().redo().run()}>↷</Botao>
         </div>
       )}
-      <div className={secao ? 'folha folha-secao' : 'folha'}>
+      {/* Em modo de leitura (professor), o trecho selecionado vem da seleção do navegador */}
+      <div className={secao ? 'folha folha-secao' : 'folha'}
+        onMouseUp={() => { if (somenteLeitura) setTimeout(() => onSelecao?.(String(window.getSelection?.() || '').replace(/\s+/g, ' ').trim()), 0) }}>
         <EditorContent editor={editor} />
       </div>
       <DialogoCitacao aberto={dlg === 'citacao'} onFechar={() => setDlg(null)} referencias={referencias}
