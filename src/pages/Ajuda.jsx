@@ -30,7 +30,7 @@ export default function Ajuda() {
         <p><b>⬇ Word</b> baixa um arquivo .docx editável. Ao abrir, se o Word perguntar sobre atualizar campos, clique em <b>Sim</b> para o sumário receber os números de página.</p>
       </Item>
       <Item t="6. Revisão do professor">
-        <p>Quando terminar, clique em <b>Enviar para revisão</b> e escolha o professor. Ele pode comentar trechos, devolver com correções ou aprovar. Os comentários aparecem no botão <b>💬 Comentários</b>.</p>
+        <p>Quando terminar, clique em <b>Enviar para revisão</b> e escolha o professor. Ele pode comentar trechos, devolver com correções ou aprovar. Os comentários aparecem no botão <b>💬 Comentários</b>. Enquanto o trabalho está em revisão, a edição fica travada; se precisar mudar algo antes, use <b>Retirar da revisão</b>.</p>
       </Item>
       <Item t="Normas utilizadas">
         <p>NBR 14724 (trabalhos acadêmicos), NBR 6022 (artigo), NBR 6023:2018 (referências), NBR 10520:2023 (citações), NBR 6024 (numeração progressiva) e NBR 6027 (sumário).</p>

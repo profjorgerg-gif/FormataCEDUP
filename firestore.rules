@@ -92,10 +92,15 @@ service cloud.firestore {
       allow create: if permitido() && !ehCoord() && request.resource.data.ownerUid == request.auth.uid
                     && request.resource.data.status == 'rascunho';
       allow update: if permitido() && (
-          (dono() && resource.data.status != 'aprovado'
+          // Aluno edita só em rascunho ou devolvido (em revisão e aprovado ficam travados)
+          (dono() && resource.data.status in ['rascunho', 'devolvido']
                   && request.resource.data.ownerUid == resource.data.ownerUid
                   && (request.resource.data.status == resource.data.status
                       || request.resource.data.status in ['rascunho', 'enviado']))
+          // Em revisão, o aluno só pode retirar o trabalho (volta para rascunho)
+          || (dono() && resource.data.status == 'enviado'
+                  && request.resource.data.status == 'rascunho'
+                  && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']))
           || (revisor() && request.resource.data.diff(resource.data).affectedKeys()
                   .hasOnly(['status', 'reviewNote', 'reviewedAt'])
                   && request.resource.data.status in ['enviado', 'devolvido', 'aprovado'])

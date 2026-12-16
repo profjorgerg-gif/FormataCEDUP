@@ -32,7 +32,9 @@ function TelaTrabalho({ remoto, perfil }) {
   // No modo "ver como aluno", o professor não age como revisor
   const ehRevisor = remoto.reviewerUid === perfil.uid && !perfil.teste
   const bloqueado = remoto.status === 'aprovado'
-  const podeEditar = ehDono && !bloqueado
+  // Enquanto aguarda revisão, o texto fica congelado: o professor revisa exatamente a versão enviada
+  const emRevisao = remoto.status === 'enviado'
+  const podeEditar = ehDono && !bloqueado && !emRevisao
 
   // Cópia local (o dono edita aqui; salva automaticamente)
   const [local, setLocal] = useState(remoto)
@@ -135,6 +137,16 @@ function TelaTrabalho({ remoto, perfil }) {
           <b>Parecer de {trabalho.reviewerNome}:</b> {trabalho.reviewNote}
         </div>
       )}
+      {emRevisao && ehDono && (
+        <div className="mx-auto mt-3 flex max-w-7xl flex-wrap items-center gap-3 rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-900">
+          <span><b>Enviado para revisão{remoto.reviewerNome ? ` de ${remoto.reviewerNome}` : ''}.</b> A edição fica travada até o professor devolver ou aprovar, para que ele revise exatamente a versão enviada.</span>
+          <button className="ml-auto rounded border border-amber-400 bg-white px-3 py-1 font-medium hover:bg-amber-100"
+            onClick={async () => {
+              if (!confirm('Retirar o trabalho da revisão? Ele volta para rascunho e você poderá editar. Depois, envie de novo.')) return
+              try { await atualizarTrabalho(remoto.id, { status: 'rascunho' }) } catch (e) { alert('Não foi possível retirar: ' + e.message) }
+            }}>Retirar da revisão</button>
+        </div>
+      )}
       {bloqueado && ehDono && <div className="mx-auto mt-3 max-w-7xl rounded-lg bg-emerald-50 px-4 py-2 text-sm text-emerald-900">Trabalho aprovado: a edição foi travada. Você ainda pode visualizar e baixar.</div>}
 
       <div className="mx-auto flex max-w-7xl gap-4 p-4">
@@ -198,7 +210,7 @@ function DialogoEnviar({ aberto, onFechar, trabalho, onEnviar }) {
   return (
     <Modal titulo="Enviar para revisão" aberto={aberto} onFechar={onFechar}>
       <div className="space-y-4">
-        <p className="text-sm text-slate-600">O professor escolhido poderá ler o trabalho, fazer comentários e devolver ou aprovar. Você continua podendo editar.</p>
+        <p className="text-sm text-slate-600">O professor escolhido poderá ler o trabalho, fazer comentários e devolver ou aprovar. Enquanto o trabalho estiver em revisão, a edição fica travada; se precisar mudar algo antes, use “Retirar da revisão”.</p>
         {profs === null ? <p className="text-sm text-slate-500">Carregando professores...</p> : (
           <Campo rotulo="Professor(a) revisor(a)">
             <select className={inputCls} value={sel} onChange={(e) => setSel(e.target.value)}>
