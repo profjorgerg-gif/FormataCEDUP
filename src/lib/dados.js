@@ -44,11 +44,13 @@ export async function atualizarMatricula(m, { nome, status }) {
 // Libera a matrícula para ser vinculada a outra conta Google (e retira o acesso da conta atual)
 export async function desvincularMatricula(m) {
   if (m.uid) await deleteDoc(doc(db, 'users', m.uid))
+  await deleteDoc(doc(db, 'vinculos', m.id)).catch(() => {})
   await updateDoc(doc(db, 'matriculas', m.id), { uid: null, email: null, vinculadoEm: null })
 }
 
 export async function excluirMatricula(m) {
   if (m.uid) await deleteDoc(doc(db, 'users', m.uid))
+  await deleteDoc(doc(db, 'vinculos', m.id)).catch(() => {})
   await deleteDoc(doc(db, 'matriculas', m.id))
 }
 

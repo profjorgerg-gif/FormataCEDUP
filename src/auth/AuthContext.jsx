@@ -8,6 +8,9 @@ const Ctx = createContext(null)
 export const useAuth = () => useContext(Ctx)
 
 export const PERFIS = { admin: 'Administrador', coordenador: 'Coordenador(a)', professor: 'Professor(a)', aluno: 'Aluno(a)' }
+// "professor.silva@gmail.com" -> "pr•••@gmail.com"
+export const mascararEmail = (e) => { const [u, d] = String(e || '').toLowerCase().split('@'); return `${u.slice(0, 2)}•••@${d || ''}` }
+function erroAcesso(titulo, detalhe = '', tipo = '') { const e = new Error(titulo); e.detalhe = detalhe; e.tipo = tipo; return e }
 export const normMatricula = (m) => String(m || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase()
 const ehAdminEmail = (email) => ADMIN_EMAILS.map((x) => x.toLowerCase()).includes(String(email || '').toLowerCase())
 
@@ -66,14 +69,28 @@ export function AuthProvider({ children }) {
   const confirmarMatricula = async (valor) => {
     const user = estado.user
     const id = normMatricula(valor)
-    if (!id) throw new Error('Digite a sua matrícula.')
-    const naoEncontrada = new Error('Matrícula não encontrada ou já vinculada a outra conta Google. Confira o número ou procure o administrador do sistema.')
+    if (!id) throw erroAcesso('Digite a sua matrícula.')
+
+    // Ajuda a explicar o motivo quando a matrícula não pode ser usada nesta conta
+    const recusar = async () => {
+      let vinc = null
+      try { const v = await getDoc(doc(db, 'vinculos', id)); vinc = v.exists() ? v.data() : null } catch { /* */ }
+      if (vinc) {
+        throw erroAcesso(`Esta matrícula já está vinculada a outra conta Google (${vinc.emailMascarado}).`,
+          'Entre com a mesma conta Google usada no primeiro acesso. Se você não tem mais acesso a ela, peça ao administrador do sistema para desvincular a matrícula.', 'outraConta')
+      }
+      throw erroAcesso('Matrícula não cadastrada ou ainda não liberada.',
+        'Professores e coordenadores: entrem em contato com o administrador do sistema para liberar o cadastro. Alunos: procurem o professor da turma. Confira também se o número foi digitado corretamente.', 'naoLiberada')
+    }
     let snap
-    try { snap = await getDoc(doc(db, 'matriculas', id)) } catch { throw naoEncontrada }
-    if (!snap.exists()) throw naoEncontrada
+    try { snap = await getDoc(doc(db, 'matriculas', id)) } catch { return recusar() }
+    if (!snap.exists()) return recusar()
     const mat = snap.data()
-    if (mat.uid && mat.uid !== user.uid) throw naoEncontrada
-    if (!mat.uid) await updateDoc(snap.ref, { uid: user.uid, email: user.email.toLowerCase(), vinculadoEm: serverTimestamp() })
+    if (mat.uid && mat.uid !== user.uid) return recusar()
+    if (!mat.uid) {
+      await updateDoc(snap.ref, { uid: user.uid, email: user.email.toLowerCase(), vinculadoEm: serverTimestamp() })
+      try { await setDoc(doc(db, 'vinculos', id), { emailMascarado: mascararEmail(user.email), em: serverTimestamp() }) } catch (e) { console.error(e) }
+    }
     const perfil = await comTurmas({ uid: user.uid, ...(await criarPerfil(user, { ...mat, matricula: id })) })
     setEstado({ carregando: false, user, perfil, negado: false, precisaMatricula: false, erro: '' })
   }

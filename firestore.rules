@@ -50,6 +50,14 @@ service cloud.firestore {
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['turmas']));
     }
 
+    // Aviso de vínculo: só o e-mail mascarado da conta que confirmou a matrícula
+    match /vinculos/{m} {
+      allow get: if logado();
+      allow create: if logado() && get(matricula(m)).data.uid == request.auth.uid
+                    && request.resource.data.keys().hasOnly(['emailMascarado', 'em']);
+      allow delete: if ehAdmin();
+    }
+
     // Turmas (cadastradas pelo professor)
     match /turmas/{id} {
       allow read: if ehAdmin() || ehCoord() || (ehProfessor() && resource.data.professorUid == request.auth.uid);

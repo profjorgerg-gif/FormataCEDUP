@@ -64,7 +64,7 @@ function Entrada() {
           <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
           Entrar com a conta Google
         </button>
-        <p className="mt-4 text-xs text-slate-400">No primeiro acesso, confirme a sua matrícula da escola. Alunos são cadastrados pelo professor da turma; professores e coordenadores, pela administração.</p>
+        <p className="mt-4 text-xs text-slate-400">No primeiro acesso, confirme a sua matrícula da escola. Depois, entre sempre com a mesma conta Google.</p>
       </div>
     </div>
   )
@@ -93,7 +93,7 @@ function ConfirmarMatricula() {
   const enviar = async (e) => {
     e.preventDefault()
     setErro(''); setEnviando(true)
-    try { await confirmarMatricula(valor) } catch (x) { setErro(x.message) } finally { setEnviando(false) }
+    try { await confirmarMatricula(valor) } catch (x) { setErro(x) } finally { setEnviando(false) }
   }
   return (
     <div className="fundo-escola flex min-h-screen items-center justify-center p-4">
@@ -105,11 +105,16 @@ function ConfirmarMatricula() {
           <input autoFocus value={valor} onChange={(e) => setValor(e.target.value)} inputMode="numeric"
             className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-lg text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200" />
         </label>
-        {erro && <p className="mt-3 rounded-lg bg-red-50 p-2 text-sm text-red-700">{erro}</p>}
+        {erro && (
+          <div className={`mt-3 rounded-lg border p-3 text-sm ${erro.tipo === 'outraConta' ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-red-200 bg-red-50 text-red-800'}`}>
+            <b className="block">{erro.message}</b>
+            {erro.detalhe && <span className="mt-1 block">{erro.detalhe}</span>}
+          </div>
+        )}
         <button disabled={enviando || !valor.trim()} className="mt-5 w-full rounded-lg bg-emerald-700 px-4 py-2.5 font-medium text-white hover:bg-emerald-800 disabled:opacity-50">
           {enviando ? 'Confirmando...' : 'Confirmar matrícula'}
         </button>
-        <p className="mt-4 text-xs text-slate-500">A matrícula fica vinculada a esta conta Google: nos próximos acessos, basta entrar com o Google. Alunos: o acesso é liberado pelo professor, no cadastro da turma.</p>
+        <p className="mt-4 text-xs text-slate-500">A matrícula fica vinculada a esta conta Google. Nos próximos acessos, a matrícula não é mais pedida: basta entrar com <b>esta mesma conta</b>.</p>
         <button type="button" onClick={sair} className="mt-3 text-sm text-emerald-800 underline">Entrar com outra conta</button>
       </form>
     </div>
