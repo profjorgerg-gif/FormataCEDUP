@@ -56,3 +56,16 @@
 /* Editor de uma seção (elementos textuais em blocos) */
 .modo-secao .ProseMirror { counter-reset: h2 h3 h4 h5; }
 .folha-secao { min-height: 6cm; padding: 1cm 2cm 1.5cm 3cm; box-shadow: none; border: 1px solid #e2e8f0; width: 100%; }
+
+/* Fundo das telas de entrada: foto do CEDUP desfocada (efeito fosco) com véu verde */
+.fundo-escola { position: relative; isolation: isolate; overflow: hidden; background: #065f46; }
+.fundo-escola::before {
+  content: ""; position: absolute; inset: -30px; z-index: -2;
+  background: url('/fundo-cedup.jpg') center / cover no-repeat;
+  filter: blur(6px) saturate(1.1); transform: scale(1.05);
+}
+.fundo-escola::after {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(135deg, rgba(6, 95, 70, .72), rgba(5, 150, 105, .45));
+}
+.fundo-escola > * { backdrop-filter: blur(2px); }
