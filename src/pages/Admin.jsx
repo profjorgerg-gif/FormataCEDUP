@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { salvarEscola, useEscola, listarUsuarios, alterarPerfil, excluirUsuario, useMatriculas, criarMatricula, atualizarMatricula, desvincularMatricula, excluirMatricula } from '../lib/dados'
 import { comprimirImagem } from '../lib/imagem'
+import TutorialInstitucional from '../components/TutorialInstitucional'
 import { Campo, inputCls, btnPri, btnSec, dataBR } from '../components/ui'
 
 
@@ -10,6 +11,7 @@ export default function Admin() {
     <main className="mx-auto max-w-5xl space-y-6 p-4">
       <h1 className="text-xl font-bold text-slate-800">Administração</h1>
       <Cadastro />
+      <TutorialInstitucional />
       <Escola />
       <Usuarios />
     </main>
