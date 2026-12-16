@@ -35,7 +35,7 @@ function Topo() {
           <Link to="/" className="hover:underline">Meus trabalhos</Link>
           {(perfil?.role === 'professor' || perfil?.role === 'admin') && <Link to="/turmas" className="hover:underline">Minhas turmas</Link>}
           <Link to="/ajuda" className="hover:underline">Guia ABNT</Link>
-          {perfil?.role !== 'aluno' && <Link to="/tutoriais" className="hover:underline">▶ Tutoriais</Link>}
+          <Link to="/tutoriais" className="hover:underline">▶ Tutoriais</Link>
           {perfil?.role === 'admin' && <Link to="/admin" className="hover:underline">Administração</Link>}
           {podeVerComoAluno && !modoAluno && (
             <button onClick={() => alternarModoAluno(true)} className="hover:underline" title="Entrar no ambiente do aluno, em modo de teste">👁 Ver como aluno</button>

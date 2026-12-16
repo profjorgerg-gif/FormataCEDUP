@@ -9,5 +9,14 @@ export const TUTORIAIS = {
     { id: '06-devolver-ou-aprovar', titulo: 'Como devolver ou aprovar um trabalho', resumo: 'Dar o parecer, devolver para correção ou aprovar.' },
     { id: '07-visualizar-e-baixar', titulo: 'Como visualizar e baixar um trabalho', resumo: 'Ver as páginas prontas e gerar PDF e Word.' },
   ],
-  aluno: [],
+  aluno: [
+    { id: '01-primeiro-acesso-aluno', titulo: 'Primeiro acesso do aluno', resumo: 'Entrar com a conta Google e confirmar a matrícula.' },
+    { id: '02-criar-trabalho', titulo: 'Como criar um trabalho', resumo: 'Escolher o modelo, a turma e o título.' },
+    { id: '03-elementos-pre-textuais', titulo: 'Como preencher os elementos pré-textuais', resumo: 'Capa, folha de rosto, folha de aprovação, resumo e sumário.' },
+    { id: '04-elementos-textuais', titulo: 'Como escrever os elementos textuais', resumo: 'Seções, subtítulos, citação longa e novas seções.' },
+    { id: '05-figuras-e-tabelas', titulo: 'Como inserir figuras e tabelas', resumo: 'Legenda numerada e fonte, como pede a norma.' },
+    { id: '06-referencias-e-citacoes', titulo: 'Como cadastrar referências e fazer citações', resumo: 'Referências pela NBR 6023 e citações no texto.' },
+    { id: '07-visualizar-e-baixar-aluno', titulo: 'Como visualizar e baixar o trabalho', resumo: 'Ver as páginas prontas e gerar PDF e Word.' },
+    { id: '08-enviar-e-corrigir', titulo: 'Como enviar para revisão e corrigir', resumo: 'Enviar ao professor, ver o parecer e os comentários, corrigir e reenviar.' },
+  ],
 }
