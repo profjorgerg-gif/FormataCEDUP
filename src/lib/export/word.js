@@ -8,7 +8,7 @@ import {
   LeaderType,
 } from 'docx'
 import { formatarReferencia } from '../abnt/referencias'
-import { naturezaTexto, MODELOS } from '../abnt/modelos'
+import { naturezaTexto, MODELOS, orientadores } from '../abnt/modelos'
 import { prepararDocumento, tituloCapa, listaAutores } from '../render/estrutura'
 import { membrosBanca } from '../render/html'
 
@@ -260,7 +260,10 @@ export async function gerarWord(trabalho, escola) {
         indent: { left: 8 * CM }, alignment: AlignmentType.JUSTIFIED, spacing: { line: ESP1, after: 240 },
         children: [new TextRun({ text: naturezaTexto(trabalho, escola), size: 20 })],
       }))
-      if (m.orientador) pre.push(new Paragraph({ indent: { left: 8 * CM }, spacing: { line: ESP1 }, children: [new TextRun({ text: `${trabalho.tipo === 'trabalho' ? 'Professor(a)' : 'Orientador(a)'}: ${m.orientador}`, size: 20 })] }))
+      const ori = orientadores(trabalho)
+      const linhaOri = (t) => new Paragraph({ indent: { left: 8 * CM }, spacing: { line: ESP1 }, children: [new TextRun({ text: t, size: 20 })] })
+      if (ori.nomes.length === 1) pre.push(linhaOri(`${ori.rotulo}: ${ori.nomes[0]}`))
+      else if (ori.nomes.length > 1) pre.push(linhaOri(`${ori.rotulo}:`), ...ori.nomes.map(linhaOri))
       pre.push(...vazio(9), centro(cidade, { bold: true }), centro(m.ano || '', { bold: true }))
     }
     if (op.folhaAprovacao) {
@@ -275,6 +278,13 @@ export async function gerarWord(trabalho, escola) {
         pre.push(...vazio(2), centro('_______________________________________'), centro(b.nome))
         if (b.inst) pre.push(centro(b.inst))
       }
+    }
+    if (op.agradecimentos) {
+      if (pre.length) pre.push(new Paragraph({ children: [], pageBreakBefore: true }))
+      pre.push(centro('AGRADECIMENTOS', { bold: true }), ...vazio(1),
+        ...String(trabalho.agradecimentos || '').split(/\n+/).filter(Boolean).map((x) => new Paragraph({
+          alignment: AlignmentType.JUSTIFIED, indent: { firstLine: 1.25 * CM }, spacing: { line: ESP15 }, children: [new TextRun(x)],
+        })))
     }
     if (op.resumo) {
       if (pre.length) pre.push(new Paragraph({ children: [], pageBreakBefore: true }))

@@ -209,9 +209,9 @@ function NovoTrabalho({ aberto, onFechar }) {
     <Modal titulo="Novo trabalho" aberto={aberto} onFechar={onFechar} largura="max-w-2xl">
       <div className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2">
-          {Object.entries(MODELOS).map(([k, m]) => (
+          {Object.entries(MODELOS).map(([k, m], i, todos) => (
             <button key={k} onClick={() => setTipo(k)}
-              className={`rounded-xl border-2 p-4 text-left ${tipo === k ? 'border-emerald-600 bg-emerald-50' : 'border-slate-200 hover:border-slate-300'}`}>
+              className={`rounded-xl border-2 p-4 text-left ${i === todos.length - 1 && todos.length % 2 ? 'sm:col-span-2' : ''} ${tipo === k ? 'border-emerald-600 bg-emerald-50' : 'border-slate-200 hover:border-slate-300'}`}>
               <div className="font-semibold text-slate-800">{m.nome}</div>
               <div className="mt-1 text-xs text-slate-500">{m.descricao}</div>
             </button>

@@ -140,6 +140,7 @@ export function AbaPreTextuais({ trabalho, alterar, somenteLeitura, escola, suma
     { id: 'capa', nome: 'Capa' },
     { id: 'rosto', nome: 'Folha de rosto', ativo: !!op.folhaRosto },
     { id: 'aprovacao', nome: 'Folha de aprovação', ativo: !!op.folhaAprovacao },
+    { id: 'agradecimentos', nome: 'Agradecimentos', ativo: !!op.agradecimentos },
     { id: 'resumo', nome: 'Resumo', ativo: !!op.resumo },
     { id: 'sumario', nome: 'Sumário', ativo: !!op.sumario },
   ]
@@ -163,7 +164,8 @@ export function AbaPreTextuais({ trabalho, alterar, somenteLeitura, escola, suma
           dica="Repete autores, título, cidade e ano da capa e acrescenta a natureza do trabalho e o professor ou orientador.">
           <div className="grid gap-4 sm:grid-cols-2">
             {trabalho.tipo === 'trabalho' && <Campo rotulo="Componente curricular (disciplina)"><input className={inputCls} value={m.disciplina || ''} onChange={(e) => setMeta('disciplina', e.target.value)} /></Campo>}
-            <Campo rotulo={trabalho.tipo === 'trabalho' ? 'Professor(a)' : 'Orientador(a)'}><input className={inputCls} value={m.orientador || ''} onChange={(e) => setMeta('orientador', e.target.value)} placeholder="ex.: Prof. Nome Sobrenome" /></Campo>
+            <Campo rotulo={`${trabalho.tipo === 'trabalho' ? 'Professor(a)' : 'Orientador(a)'} — um nome por linha`} dica="Mais de um professor? Escreva um nome em cada linha.">
+              <textarea rows={trabalho.tipo === 'plano' ? 4 : 2} className={inputCls} value={m.orientador || ''} onChange={(e) => setMeta('orientador', e.target.value)} placeholder="ex.: Prof. Nome Sobrenome" /></Campo>
           </div>
           <Campo rotulo="Natureza do trabalho" dica="Deixe em branco para usar o texto padrão (mostrado em cinza).">
             <textarea rows={3} className={inputCls} value={m.natureza || ''} onChange={(e) => setMeta('natureza', e.target.value)} placeholder={naturezaTexto({ ...trabalho, meta: { ...m, natureza: '' } }, escola)} />
@@ -185,12 +187,19 @@ export function AbaPreTextuais({ trabalho, alterar, somenteLeitura, escola, suma
           </div>
         </Bloco>
 
-        <Bloco id="resumo" ordem={4} titulo="Resumo" tipo={ehTcc ? 'Obrigatório' : 'Opcional'} ativo={!!op.resumo} onAlternar={(v) => setOp('resumo', v)}
+        <Bloco id="agradecimentos" ordem={4} titulo="Agradecimentos" tipo="Opcional" ativo={!!op.agradecimentos} onAlternar={(v) => setOp('agradecimentos', v)}
+          dica="Texto curto dirigido a quem contribuiu com o trabalho. Fica numa página própria, antes do resumo. Marque “Incluir no trabalho” para usar.">
+          <Campo rotulo="Texto dos agradecimentos" dica="Cada parágrafo em uma linha (tecle Enter para começar outro).">
+            <textarea rows={5} className={inputCls} value={trabalho.agradecimentos || ''} onChange={(e) => alterar({ agradecimentos: e.target.value })} />
+          </Campo>
+        </Bloco>
+
+        <Bloco id="resumo" ordem={5} titulo="Resumo" tipo={ehTcc ? 'Obrigatório' : 'Opcional'} ativo={!!op.resumo} onAlternar={(v) => setOp('resumo', v)}
           dica={ehTcc ? undefined : 'Obrigatório em TCC; opcional em trabalhos escolares e relatórios.'}>
           {blocoResumo}
         </Bloco>
 
-        <Bloco id="sumario" ordem={5} titulo="Sumário" tipo="Automático" ativo={!!op.sumario} onAlternar={(v) => setOp('sumario', v)}
+        <Bloco id="sumario" ordem={6} titulo="Sumário" tipo="Automático" ativo={!!op.sumario} onAlternar={(v) => setOp('sumario', v)}
           dica="Montado a partir dos títulos dos elementos textuais, com os números de página. Para mudar, altere os títulos no texto.">
           <ul className="space-y-0.5 rounded-lg bg-slate-50 p-3 font-[Arial] text-sm">
             {sumario.map((s) => (
@@ -201,7 +210,7 @@ export function AbaPreTextuais({ trabalho, alterar, somenteLeitura, escola, suma
           </ul>
         </Bloco>
 
-        {formatacao(6)}
+        {formatacao(7)}
       </fieldset>
     </div>
   )

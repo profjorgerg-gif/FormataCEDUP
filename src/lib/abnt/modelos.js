@@ -68,6 +68,76 @@ export const MODELOS = {
       h('Considerações finais'), p(''),
     ),
   },
+  plano: {
+    nome: 'Plano de negócio',
+    descricao: 'Capa, folha de rosto, sumário, empresa, mercado, marketing, plano operacional e plano financeiro.',
+    artigo: false,
+    opcoes: { folhaRosto: true, sumario: true, resumo: false, agradecimentos: false },
+    natureza: 'Plano de negócio apresentado ao Curso Técnico em {curso} do {sigla}, como Projeto Integrador e requisito parcial de avaliação.',
+    conteudo: doc(
+      h('Introdução'), p('Apresente o ramo do negócio, o objetivo geral, os objetivos específicos, o problema e a justificativa do plano.'),
+      h('Fundamentação teórica'), p('Apresente os conceitos que sustentam o plano, sempre com citações dos autores.'),
+      h('Plano de negócio', 2), p(''),
+      h('Definição do negócio', 2), p(''),
+      h('Gestão de pessoas', 2), p(''),
+      h('Plano de marketing', 2), p(''),
+      h('Plano operacional', 2), p(''),
+      h('Plano financeiro', 2), p(''),
+      h('História e descrição da empresa'), p('Conte como surgiu a ideia e descreva a proposta da empresa.'),
+      h('Identificação do negócio', 2), p('Razão social, nome fantasia, localização, telefone, redes sociais e e-mail.'),
+      h('Dados dos empreendedores', 2), p(''),
+      h('Equipe gerencial', 2), p(''),
+      h('Definição do negócio'), p(''),
+      h('Missão', 2), p(''),
+      h('Visão', 2), p(''),
+      h('Valores', 2), p(''),
+      h('Classificação da atividade'), p('Informe o enquadramento na CNAE: seção, divisão, grupo, classe e subclasse.'),
+      h('Contrato social', 2), p(''),
+      h('Descrição do local'), p(''),
+      h('Produtos e serviços oferecidos'), p(''),
+      h('Recursos humanos'), p(''),
+      h('Organograma', 2), p(''),
+      h('Recrutamento e seleção', 2), p(''),
+      h('Treinamento e desenvolvimento', 2), p(''),
+      h('Avaliação de desempenho', 2), p(''),
+      h('Definição do mercado'), p(''),
+      h('Clientes', 2), p(''),
+      h('Fornecedores', 2), p(''),
+      h('Concorrentes', 2), p(''),
+      h('Plano de marketing'), p(''),
+      h('Objetivos de marketing', 2), p(''),
+      h('Produto', 2), p(''),
+      h('Preço', 2), p(''),
+      h('Praça', 2), p(''),
+      h('Promoção', 2), p(''),
+      h('Formação do preço de venda'), p(''),
+      h('Benefícios e vantagem competitiva'), p(''),
+      h('Análise SWOT'), p(''),
+      h('Plano de ação', 2), p(''),
+      h('Redes sociais'), p(''),
+      h('Plano operacional'), p(''),
+      h('Estrutura física', 2), p(''),
+      h('Capacidade de atendimento', 2), p(''),
+      h('Processos operacionais', 2), p(''),
+      h('Gestão e controle de estoque', 2), p(''),
+      h('Fornecedores e qualidade', 2), p(''),
+      h('Horário de funcionamento', 2), p(''),
+      h('Meio ambiente', 2), p(''),
+      h('Fluxograma', 2), p(''),
+      h('Layout', 2), p(''),
+      h('Logomarca', 2), p(''),
+      h('Plano financeiro'), p(''),
+      h('Investimento inicial', 2), p(''),
+      h('Receitas e custos variáveis', 2), p(''),
+      h('Custos fixos', 2), p(''),
+      h('Resultados e viabilidade', 2), p(''),
+      h('Fluxo de caixa', 2), p(''),
+      h('Capacidade de produção e atendimento', 2), p(''),
+      h('Análise de cenários', 2), p(''),
+      h('Conclusão'), p('Avalie a viabilidade do negócio com base nos resultados e apresente o que foi aprendido.'),
+    ),
+    posTextual: doc({ type: 'heading', attrs: { level: 1, semNumero: true }, content: [{ type: 'text', text: 'ANEXO A – Título do anexo' }] }, p('')),
+  },
 }
 
 export function novoTrabalho(tipo, perfil, escola) {
@@ -89,6 +159,7 @@ export function novoTrabalho(tipo, perfil, escola) {
     opcoes: { ...m.opcoes, fonte: 'Arial' },
     resumo: '',
     palavrasChave: '',
+    agradecimentos: '',
     conteudo: m.conteudo,
     posTextual: m.posTextual || '',
     referencias: [],
@@ -104,4 +175,12 @@ export function naturezaTexto(trabalho, escola) {
     .replaceAll('{curso}', trabalho.meta?.curso?.trim() || '___')
     .replaceAll('{disciplina}', trabalho.meta?.disciplina?.trim() || '___')
     .replaceAll('{sigla}', escola?.sigla || 'CEDUP Hermann Hering')
+}
+
+// Professor(es) / orientador(es) da folha de rosto: um por linha
+export function orientadores(trabalho) {
+  const nomes = String(trabalho.meta?.orientador || '').split(/\n+/).map((x) => x.trim()).filter(Boolean)
+  const prof = trabalho.tipo === 'trabalho'
+  const rotulo = nomes.length > 1 ? (prof ? 'Professores' : 'Professores orientadores') : (prof ? 'Professor(a)' : 'Orientador(a)')
+  return { rotulo, nomes }
 }

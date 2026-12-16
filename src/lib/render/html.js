@@ -1,7 +1,7 @@
 // Gera o HTML completo do trabalho (com CSS de páginas) para a
 // pré-visualização paginada e para "Salvar como PDF".
 import { formatarReferencia } from '../abnt/referencias'
-import { naturezaTexto, MODELOS } from '../abnt/modelos'
+import { naturezaTexto, MODELOS, orientadores } from '../abnt/modelos'
 import { prepararDocumento, tituloCapa, listaAutores } from './estrutura'
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -87,6 +87,7 @@ body { font-family: ${fonte}; font-size: 12pt; line-height: 1.5; color: #000; }
 .titulo-capa .sub { font-weight: normal; }
 .natureza { margin-left: 50%; text-align: justify; font-size: 10pt; line-height: 1.15; }
 .natureza p { margin: 0 0 12pt; }
+.natureza p.ori { margin: 0; text-indent: 0; }
 .local { font-weight: bold; margin: 0; }
 .aprov .assin { margin-top: 1.1cm; line-height: 1.15; }
 .aprov .linha { width: 9cm; margin: 0 auto 4pt; border-top: 1px solid #000; }
@@ -170,7 +171,7 @@ export function gerarHtml(trabalho, escola) {
         <div>${autoresHtml}</div>
         ${tituloHtml}
         <div class="natureza"><p>${esc(naturezaTexto(trabalho, escola))}</p>
-        ${m.orientador ? `<p>${trabalho.tipo === 'trabalho' ? 'Professor(a)' : 'Orientador(a)'}: ${esc(m.orientador)}</p>` : ''}</div>
+        ${(() => { const o = orientadores(trabalho); return !o.nomes.length ? '' : o.nomes.length === 1 ? `<p>${o.rotulo}: ${esc(o.nomes[0])}</p>` : `<p class="ori">${o.rotulo}:</p>${o.nomes.map((n) => `<p class="ori">${esc(n)}</p>`).join('')}` })()}</div>
         ${localAno}
       </section>`
     }
@@ -187,6 +188,7 @@ export function gerarHtml(trabalho, escola) {
         <div></div>
       </section>`
     }
+    if (op.agradecimentos) html += `<section class="pre"><p class="titulo-pre">AGRADECIMENTOS</p><div class="agradec">${String(trabalho.agradecimentos || '').split(/\n+/).filter(Boolean).map((x) => `<p>${esc(x)}</p>`).join('') || '<p>&nbsp;</p>'}</div></section>`
     if (op.resumo) html += `<section class="pre">${resumoHtml('RESUMO')}</section>`
     if (op.sumario) {
       const itens = prep.sumario.map((s) => `<li class="n${s.nivel}${s.semNumero ? ' sn' : ''}"><a href="#${s.id}"><span class="num">${esc(s.numero)}</span><span class="ttl">${esc(s.texto)}</span><span class="pontos"></span></a></li>`).join('')

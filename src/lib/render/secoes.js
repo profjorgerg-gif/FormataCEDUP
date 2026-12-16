@@ -44,6 +44,20 @@ const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toL
 
 // Orientação para cada seção, conforme o título
 const DICAS = [
+  [/^historia/, 'Conte como surgiu a ideia do negócio e descreva a proposta da empresa e o público que pretende atender.'],
+  [/^definicao do negocio/, 'Descreva o negócio e o seu diferencial. Nas subseções, apresente a missão, a visão e os valores.'],
+  [/^classificacao|cnae/, 'Informe o código CNAE (seção, divisão, grupo, classe e subclasse) e o tipo de sociedade. Cite a fonte (IBGE/CONCLA).'],
+  [/^descricao do local|^localizacao/, 'Descreva o endereço e as vantagens do ponto. Use figuras (mapa, fachada) com legenda e fonte.'],
+  [/^produtos e servicos|^setores/, 'Liste e descreva os produtos ou serviços oferecidos e o horário de atendimento.'],
+  [/^recursos humanos|^gestao de pessoas/, 'Apresente o quadro de pessoal, o organograma, o recrutamento e seleção, o treinamento e a avaliação de desempenho.'],
+  [/^definicao do mercado|^mercado/, 'Analise o mercado: clientes (público-alvo), fornecedores e concorrentes. Use tabelas e os dados da pesquisa de mercado.'],
+  [/^plano de marketing/, 'Apresente os objetivos de marketing e o composto de marketing: produto, preço, praça e promoção.'],
+  [/preco/, 'Explique como o preço de venda foi formado (custo, mark-up, margem de contribuição e concorrência) e apresente a tabela de preços.'],
+  [/vantagem competitiva|beneficios/, 'Explique o que diferencia a empresa dos concorrentes e por que o cliente vai escolhê-la.'],
+  [/swot/, 'Apresente forças, fraquezas, oportunidades e ameaças (pode ser uma figura ou quadro) e o plano de ação para cada ponto.'],
+  [/^redes sociais/, 'Indique as redes sociais usadas, para que servem e como será a divulgação. Use figuras com legenda e fonte.'],
+  [/^plano operacional/, 'Descreva como a empresa funciona: estrutura física, capacidade, processos, estoque, fornecedores, horário, meio ambiente, fluxograma, layout e logomarca.'],
+  [/^plano financeiro/, 'Apresente investimento inicial, receitas, custos, demonstrativo de resultados, indicadores (ponto de equilíbrio, lucratividade, rentabilidade, payback), fluxo de caixa e cenários. Use tabelas com título e fonte.'],
   [/^introducao/, 'Apresente o tema, o problema, os objetivos e a justificativa. Diga como o trabalho está organizado.'],
   [/fundamentacao|referencial|revisao/, 'Apresente os conceitos e autores que sustentam o trabalho, sempre com citações.'],
   [/metodolog/, 'Explique como o trabalho foi feito: tipo de pesquisa, onde, com quem, como os dados foram coletados e analisados.'],
@@ -63,4 +77,4 @@ export function tipoSecao(titulo, i, total) {
   if (/conclus|consideracoes finais/.test(t) || (i === total - 1 && total > 1)) return 'Obrigatório'
   return 'Desenvolvimento'
 }
-export const SUGESTOES_SECAO = ['Fundamentação teórica', 'Metodologia', 'Resultados e discussão', 'Caracterização da empresa', 'Atividades desenvolvidas', 'Desenvolvimento', 'Análise dos dados']
+export const SUGESTOES_SECAO = ['Fundamentação teórica', 'Análise SWOT', 'Plano de marketing', 'Plano operacional', 'Plano financeiro', 'Metodologia', 'Resultados e discussão', 'Caracterização da empresa', 'Atividades desenvolvidas', 'Desenvolvimento', 'Análise dos dados']
