@@ -94,21 +94,23 @@ export default function PreviaPaginada({ trabalho, escola, altura = 'calc(100vh 
   const alturaFrame = cheia ? 'calc(100vh - 56px)' : altura
   return (
     <div ref={caixa} className={`overflow-hidden bg-white ${cheia ? 'fixed inset-0 z-[100] flex flex-col' : 'rounded-xl border shadow-sm'}`}>
-      <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2">
-        <div className="min-w-0 flex-1 text-sm text-slate-600">
-          {paginas ? <><b>{paginas} páginas</b> · atualizado às {hora}</> : 'Montando as páginas...'}
-          {!cheia && <span className="block text-xs text-slate-500">{dicaImprimir}</span>}
+      <div className="border-b px-4 py-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="mr-auto whitespace-nowrap text-sm text-slate-600">
+            {paginas ? <><b>{paginas} páginas</b> · atualizado às {hora}</> : 'Montando as páginas...'}
+          </div>
+          <Alternar valor={modo} onChange={setModo} opcoes={[['uma', 'Uma página'], ['duas', 'Duas páginas']]} />
+          <select value={zoom} onChange={(e) => setZoom(e.target.value)} title="Zoom"
+            className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-800">
+            {ZOOMS.map(([v, r]) => <option key={v} value={v}>{r}</option>)}
+          </select>
+          <button onClick={alternarTelaCheia} className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">
+            {cheia ? '✕ Sair da tela cheia' : '⛶ Tela cheia'}
+          </button>
+          {!cheia && extras}
+          {!cheia && <button className={btnPri} disabled={!paginas} onClick={() => imprimir(frame.current, srcdoc, nome)}>{rotuloImprimir}</button>}
         </div>
-        <Alternar valor={modo} onChange={setModo} opcoes={[['uma', 'Uma página'], ['duas', 'Duas páginas']]} />
-        <select value={zoom} onChange={(e) => setZoom(e.target.value)} title="Zoom"
-          className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-800">
-          {ZOOMS.map(([v, r]) => <option key={v} value={v}>{r}</option>)}
-        </select>
-        <button onClick={alternarTelaCheia} className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">
-          {cheia ? '✕ Sair da tela cheia' : '⛶ Tela cheia'}
-        </button>
-        {!cheia && extras}
-        {!cheia && <button className={btnPri} disabled={!paginas} onClick={() => imprimir(frame.current, srcdoc, nome)}>{rotuloImprimir}</button>}
+        {!cheia && <p className="mt-1 text-xs text-slate-500">{dicaImprimir}</p>}
       </div>
       {srcdoc && <iframe ref={frame} title="Pré-visualização do trabalho" srcDoc={srcdoc} className="w-full flex-1 border-0 bg-slate-300" style={{ height: alturaFrame }} />}
     </div>
