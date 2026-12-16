@@ -21,7 +21,7 @@ export default function Tutoriais() {
         <div className="rounded-xl border border-dashed bg-white p-10 text-center text-slate-500">Os tutoriais em vídeo estão sendo preparados.</div>
       ) : (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <div className="overflow-hidden rounded-xl border bg-black shadow-sm">
+          <div className="self-start overflow-hidden rounded-xl border bg-black shadow-sm">
             {video && (
               <video key={video.id} controls autoPlay playsInline preload="metadata" poster={`${base}${video.id}.jpg`}
                 className="aspect-video w-full bg-black" src={`${base}${video.id}.mp4`} />
