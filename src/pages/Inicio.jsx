@@ -13,7 +13,9 @@ export default function Inicio() {
 }
 
 function InicioPadrao({ perfil }) {
-  const meus = useMeusTrabalhos(perfil.uid)
+  const meusTodos = useMeusTrabalhos(perfil.uid)
+  // No modo "ver como aluno" só aparecem os trabalhos de teste; fora dele, só os reais
+  const meus = meusTodos && meusTodos.filter((d) => !!d.teste === !!perfil.teste)
   const revisar = useParaRevisar(perfil.role !== 'aluno' ? perfil.uid : null)
   const [aba, setAba] = useState(perfil.role === 'aluno' ? 'meus' : 'revisar')
   const [novo, setNovo] = useState(false)
@@ -47,7 +49,8 @@ function InicioPadrao({ perfil }) {
 
 // Visão de acompanhamento (coordenação e administração): todos os trabalhos, somente leitura
 function Acompanhamento() {
-  const lista = useTodosTrabalhos()
+  const todos = useTodosTrabalhos()
+  const lista = todos && todos.filter((d) => !d.teste)
   const [status, setStatus] = useState('todos')
   const [turma, setTurma] = useState('')
   const [revisor, setRevisor] = useState('')
@@ -161,7 +164,8 @@ function ListaRevisar({ lista }) {
             {vis.map((d) => (
               <tr key={d.id} className="border-t hover:bg-slate-50">
                 <td className="p-3">{d.ownerNome}<div className="text-xs text-slate-400">{d.meta?.turma}</div></td>
-                <td className="p-3"><Link to={`/doc/${d.id}`} className="font-medium text-emerald-800 hover:underline">{d.titulo || '(sem título)'}</Link></td>
+                <td className="p-3"><Link to={`/doc/${d.id}`} className="font-medium text-emerald-800 hover:underline">{d.titulo || '(sem título)'}</Link>
+                  {d.teste && <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800">teste</span>}</td>
                 <td className="p-3">{MODELOS[d.tipo]?.nome}</td>
                 <td className="p-3"><Selo status={d.status} /></td>
                 <td className="p-3 text-slate-500">{dataBR(d.updatedAt)}</td>
@@ -189,6 +193,7 @@ function NovoTrabalho({ aberto, onFechar }) {
     try {
       const dados = novoTrabalho(tipo, perfil, escola)
       dados.titulo = titulo.trim()
+      if (perfil.teste) dados.teste = true
       const t = turmas.find((x) => x.id === turmaId)
       if (t) {
         dados.turmaId = t.id

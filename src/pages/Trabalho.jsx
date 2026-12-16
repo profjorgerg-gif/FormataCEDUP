@@ -29,7 +29,8 @@ function TelaTrabalho({ remoto, perfil }) {
   const nav = useNavigate()
   const escola = useEscola()
   const ehDono = remoto.ownerUid === perfil.uid
-  const ehRevisor = remoto.reviewerUid === perfil.uid
+  // No modo "ver como aluno", o professor não age como revisor
+  const ehRevisor = remoto.reviewerUid === perfil.uid && !perfil.teste
   const bloqueado = remoto.status === 'aprovado'
   const podeEditar = ehDono && !bloqueado
 
@@ -104,7 +105,7 @@ function TelaTrabalho({ remoto, perfil }) {
               <Selo status={trabalho.status} />
             </div>
             <div className="text-xs text-slate-500">
-              {modelo.nome} · {ehDono ? 'você é o autor' : `de ${remoto.ownerNome}`}{perfil.role === 'coordenador' && ' · modo acompanhamento (somente leitura)'}
+              {modelo.nome} · {ehDono ? 'você é o autor' : `de ${remoto.ownerNome}`}{perfil.role === 'coordenador' && ' · modo acompanhamento (somente leitura)'}{remoto.teste && ' · trabalho de teste'}
               {podeEditar && <> · {({ salvo: '✓ salvo', pendente: 'alterações não salvas...', salvando: 'salvando...', erro: '⚠ erro ao salvar — verifique a internet' })[salvo]}</>}
               {tam > LIMITE_KB * 0.8 && <span className="ml-2 text-red-600">⚠ trabalho com {tam} KB (limite {LIMITE_KB} KB): reduza as imagens</span>}
             </div>

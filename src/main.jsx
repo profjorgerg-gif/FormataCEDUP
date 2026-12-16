@@ -14,8 +14,17 @@ import Ajuda from './pages/Ajuda'
 import { Turmas, TurmaDetalhe } from './pages/Turmas'
 
 function Topo() {
-  const { perfil, sair } = useAuth()
+  const { perfil, sair, modoAluno, podeVerComoAluno, alternarModoAluno } = useAuth()
   return (
+    <>
+    {modoAluno && (
+      <div className="bg-amber-400 text-sm text-amber-950">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2">
+          <span><b>Ver como aluno · ambiente de teste.</b> Os trabalhos criados aqui ficam marcados como teste e não aparecem para a coordenação. Você pode enviá-los para você mesmo revisar.</span>
+          <button onClick={() => alternarModoAluno(false)} className="ml-auto rounded bg-amber-950 px-3 py-1 font-medium text-white hover:bg-black">← Voltar ao perfil de {PERFIS[perfil?.papelReal]?.toLowerCase()}</button>
+        </div>
+      </div>
+    )}
     <header className="bg-emerald-800 text-white shadow">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-4 py-3">
         <Link to="/" className="flex items-center gap-2 text-lg font-bold">
@@ -26,13 +35,17 @@ function Topo() {
           {(perfil?.role === 'professor' || perfil?.role === 'admin') && <Link to="/turmas" className="hover:underline">Minhas turmas</Link>}
           <Link to="/ajuda" className="hover:underline">Guia ABNT</Link>
           {perfil?.role === 'admin' && <Link to="/admin" className="hover:underline">Administração</Link>}
+          {podeVerComoAluno && !modoAluno && (
+            <button onClick={() => alternarModoAluno(true)} className="hover:underline" title="Entrar no ambiente do aluno, em modo de teste">👁 Ver como aluno</button>
+          )}
         </nav>
         <div className="ml-auto flex items-center gap-3 text-sm">
-          <span className="hidden sm:inline">{perfil?.nome} · <i className="opacity-80">{PERFIS[perfil?.role]}</i></span>
+          <span className="hidden sm:inline">{perfil?.nome} · <i className="opacity-80">{PERFIS[perfil?.role]}{modoAluno && ' (teste)'}</i></span>
           <button onClick={sair} className="rounded border border-white/40 px-2 py-1 hover:bg-white/10">Sair</button>
         </div>
       </div>
     </header>
+    </>
   )
 }
 

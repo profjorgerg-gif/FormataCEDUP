@@ -82,7 +82,32 @@ export function AuthProvider({ children }) {
     try { await signInWithPopup(auth, googleProvider) }
     catch (e) { if (e.code !== 'auth/popup-closed-by-user') alert('Não foi possível entrar: ' + e.message) }
   }
-  const sair = () => signOut(auth)
+  const sair = () => { alternarModoAluno(false); signOut(auth) }
 
-  return <Ctx.Provider value={{ ...estado, entrar, sair, confirmarMatricula }}>{children}</Ctx.Provider>
+  // ---------- "Ver como aluno": ambiente de teste para professor/administrador ----------
+  const [modoAluno, setModoAluno] = useState(() => { try { return sessionStorage.getItem('fc-modo-aluno') === '1' } catch { return false } })
+  const [turmasTeste, setTurmasTeste] = useState([])
+  const podeVerComoAluno = ['professor', 'admin'].includes(estado.perfil?.role)
+  const ativo = modoAluno && podeVerComoAluno
+  useEffect(() => {
+    if (!ativo) return
+    getDocs(query(collection(db, 'turmas'), where('professorUid', '==', estado.perfil.uid)))
+      .then((s) => setTurmasTeste(s.docs.map((d) => ({ id: d.id, nome: d.data().nome, professorUid: estado.perfil.uid, professorNome: estado.perfil.nome }))
+        .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))))
+      .catch(() => setTurmasTeste([]))
+  }, [ativo, estado.perfil?.uid]) // eslint-disable-line
+  function alternarModoAluno(v) {
+    setModoAluno(v)
+    try { v ? sessionStorage.setItem('fc-modo-aluno', '1') : sessionStorage.removeItem('fc-modo-aluno') } catch { /* */ }
+    if (location.hash !== '#/') location.hash = '#/'
+  }
+  const perfil = ativo
+    ? { ...estado.perfil, role: 'aluno', papelReal: estado.perfil.role, teste: true, turmas: turmasTeste }
+    : estado.perfil
+
+  return (
+    <Ctx.Provider value={{ ...estado, perfil, entrar, sair, confirmarMatricula, modoAluno: ativo, podeVerComoAluno, alternarModoAluno }}>
+      {children}
+    </Ctx.Provider>
+  )
 }
